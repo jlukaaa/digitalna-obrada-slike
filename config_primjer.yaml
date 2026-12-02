@@ -10,8 +10,9 @@
 
 putanje:
   # ---- Ulaz ----
-  dataset: 'C:\Podaci\varoa\dataset'       # train/, val/, test/ – raspored u data/README.md
+  izvor: 'C:\Podaci\varoa\bee_dataset'     # originalni BeeAlarmed: images_300/ + data.json
 
-  # ---- Izlazi (modeli i predikcije – također van repoa) ----
+  # ---- Izlazi (prave se sami ako ne postoje) ----
+  dataset: 'C:\Podaci\varoa\dataset'       # train/val/test – pravi python -m varoa.podaci.priprema
   modeli: 'C:\Podaci\varoa\modeli'
   rezultati: 'C:\Podaci\varoa\rezultati'

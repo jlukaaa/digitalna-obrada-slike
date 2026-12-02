@@ -19,8 +19,8 @@ KORIJEN_REPOA = Path(__file__).resolve().parents[2]
 LOKALNI_FAJL = KORIJEN_REPOA / "config_lokalno.yaml"
 SABLON_FAJL = KORIJEN_REPOA / "config_primjer.yaml"
 
-ULAZI = ("dataset",)
-IZLAZI = ("modeli", "rezultati")
+ULAZI = ("izvor",)                            # mora postojati
+IZLAZI = ("dataset", "modeli", "rezultati")   # pravi se ako ne postoji
 
 
 class GreskaKonfiguracije(RuntimeError):
