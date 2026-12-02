@@ -17,4 +17,4 @@ Zato:
 
 `<broj-issuea>_<kratki-opis>.ipynb`, npr. `16_mjere_domena.ipynb`
 
-Kod koji se ponavlja u više notebooka seli se u paket `src/python/varoa/`.
+Kod koji se ponavlja u više notebooka seli se u paket `src/varoa/`.

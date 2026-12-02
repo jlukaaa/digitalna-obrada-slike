@@ -10,13 +10,6 @@ body:
       description: Šta treba uraditi i zašto?
     validations:
       required: true
-  - type: dropdown
-    id: jezik
-    attributes:
-      label: Jezik
-      options: [MATLAB, Python, Oba]
-    validations:
-      required: true
   - type: textarea
     id: kriteriji
     attributes:

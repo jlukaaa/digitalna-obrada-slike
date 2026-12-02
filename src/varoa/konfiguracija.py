@@ -5,7 +5,7 @@ Primjer::
     from varoa.konfiguracija import ucitaj_konfiguraciju
 
     cfg = ucitaj_konfiguraciju()
-    slike = sorted((cfg["putanje"]["lab_v1"] / "images" / "train").glob("V1_*.jpg"))
+    trening = cfg["putanje"]["dataset"] / "train"
 """
 
 from __future__ import annotations
@@ -15,12 +15,12 @@ from pathlib import Path
 
 import yaml
 
-KORIJEN_REPOA = Path(__file__).resolve().parents[3]
+KORIJEN_REPOA = Path(__file__).resolve().parents[2]
 LOKALNI_FAJL = KORIJEN_REPOA / "config_lokalno.yaml"
 SABLON_FAJL = KORIJEN_REPOA / "config_primjer.yaml"
 
-ULAZI = ("lab_v1", "kosnica")
-IZLAZI = ("predobrada", "modeli", "rezultati")
+ULAZI = ("dataset",)
+IZLAZI = ("modeli", "rezultati")
 
 
 class GreskaKonfiguracije(RuntimeError):

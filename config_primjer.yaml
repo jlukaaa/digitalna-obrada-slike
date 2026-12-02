@@ -9,11 +9,9 @@
 # Na Windowsu koristi jednostruke navodnike, npr. 'C:\Podaci\varoa'.
 
 putanje:
-  # ---- Dataset ----
-  lab_v1: 'C:\Podaci\varoa\varoa_dataset'      # folder sa images/, labels/, data.yaml
-  kosnica: 'C:\Podaci\varoa\kosnica_ulaz'      # sirove slike, podfolderi po danima
+  # ---- Ulaz ----
+  dataset: 'C:\Podaci\varoa\dataset'       # train/, val/, test/ – raspored u data/README.md
 
-  # ---- Izlazi (sadrže izreze pčela – također van repoa) ----
-  predobrada: 'C:\Podaci\varoa\predobrada'
+  # ---- Izlazi (modeli i predikcije – također van repoa) ----
   modeli: 'C:\Podaci\varoa\modeli'
   rezultati: 'C:\Podaci\varoa\rezultati'
