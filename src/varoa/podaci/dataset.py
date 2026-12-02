@@ -1,6 +1,6 @@
 """Skup slika za trening, validaciju i test.
 
-Očekivani raspored (vidi ``data/README.md``)::
+Raspored pravi ``python -m varoa.podaci.priprema`` (vidi ``data/README.md``)::
 
     <putanje.dataset>/
     ├── train/{bez_varoe,varoa}/*.jpg

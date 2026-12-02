@@ -48,7 +48,8 @@ digitalna-obrada-slike/
 │   └── provjeri_podatke.py     ✅ provjera da u repou nema zaštićenih podataka
 ├── src/varoa/                  paket projekta
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
-│   ├── podaci/                 🛠 Dataset, podjela train/val/test, transformacije
+│   ├── podaci/                 ✅ priprema skupa (podjela train/val/test)
+│   │                           🛠 Dataset, transformacije
 │   ├── model/                  🛠 arhitektura mreže, snimanje i učitavanje težina
 │   ├── trening.py              🛠 treniranje modela
 │   ├── evaluacija.py           🛠 metrike i matrica konfuzije
@@ -69,10 +70,16 @@ Dataset sadrži **zaštićene slike** i **ne nalazi se u ovom repozitoriju**. Ne
 biti dodan ni direktno, ni preko Git LFS-a, ni kao prilog u issueu ili Pull Requestu.
 Isto važi za istrenirane modele i predikcije na slikama.
 
-| Skup | Opis | Namjena |
+Koristi se dataset projekta [BeeAlarmed](https://github.com/BeeAlarmed/BeeAlarmed):
+7490 slika pojedinačnih pčela sa ulaza u košnicu, sa oznakama u `data.json`.
+
+| Klasa | Slika | Iz oznaka |
 |---|---|---|
-| Laboratorija V1 | ~1400 slika, zelena pozadina, pčele sa varoom | trening i test (pozitivni primjeri) |
-| Košnica | izrezi pčela iz fiksnih kamera, drvena pozadina | trening i test (negativni + ručno označeni) |
+| `varoa` | 1266 | `varroa = true` |
+| `bez_varoe` | 5274 | zdrave, sa polenom, hlade košnicu |
+| *izbačeno* | 950 | ose (`wasps = true`) |
+
+Podjela 70 / 15 / 15 (train / val / test), stratifikovano po klasi.
 
 Detaljan opis: [`docs/dataset.md`](docs/dataset.md). Gdje se dataset nabavlja:
 [`data/README.md`](data/README.md).
@@ -125,10 +132,22 @@ cfg = ucitaj_konfiguraciju()
 modeli = cfg["putanje"]["modeli"]
 ```
 
-`ucitaj_konfiguraciju` javlja grešku ako fajl ili folder sa datasetom ne postoji,
+`ucitaj_konfiguraciju` javlja grešku ako fajl ili folder sa originalnim datasetom ne postoji,
 pravi izlazne foldere ako ih nema i upozorava ako je izlaz unutar repoa.
 
 ## Pokretanje
+
+### Priprema skupa (jednom)
+
+Iz originalnog dataseta (`putanje.izvor`) pravi `train/val/test` u `putanje.dataset`:
+
+```bash
+python -m varoa.podaci.priprema              # nova podjela: --prepisi, drugi seed: --seed 7
+```
+
+Ispiše broj slika po dijelu i klasi. Isti `seed` daje istu podjelu na svakom računaru.
+
+### Trening, evaluacija, predikcija
 
 🛠 *U izradi.* Planirane komande:
 

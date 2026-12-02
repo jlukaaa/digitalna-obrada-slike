@@ -2,41 +2,47 @@
 
 Ovaj folder je u repozitoriju **namjerno prazan**.
 
-Dataset sadrži zaštićene slike i **ne smije** ući u git – ni direktno, ni preko Git LFS-a.
+Slike **ne smiju** ući u git – ni direktno, ni preko Git LFS-a.
 `.gitignore` ignoriše sve u `data/` (osim ovog fajla i `.gitkeep`), a `pre-commit` hook
 blokira commit bilo čega odavde.
 
 ## Gdje se nabavljaju podaci
 
-| Skup | Izvor | Ko daje pristup |
-|---|---|---|
-| Laboratorijski (V1) | Roboflow export *"varroa – v1"* | *(upisati vlasnika / kontakt)* |
-| Košnica | fiksne kamere, slike `slika_<kamera>_<datum>_<vrijeme>.jpg` | *(upisati vlasnika / kontakt)* |
-
-Podaci se **ne dijele dalje** bez dozvole vlasnika.
+| Skup | Izvor |
+|---|---|
+| BeeAlarmed | dataset projekta [BeeAlarmed](https://github.com/BeeAlarmed/BeeAlarmed) (`images_300/` + `data.json`) |
 
 ## Lokalno postavljanje
 
-Podaci stoje **van repozitorija**, bilo gdje na disku. Kod očekuje ovaj raspored:
+Podaci stoje **van repozitorija**, bilo gdje na disku, npr. pored foldera sa repoom:
 
 ```
 <bilo gdje>/
-├── dataset/                 ← skup za učenje (putanje.dataset)
+├── bee_dataset/             ← original, ne mijenja se (putanje.izvor)
+│   ├── images_300/
+│   └── data.json
+├── dataset/                 ← pravi ga priprema (putanje.dataset)
 │   ├── train/
-│   │   ├── bez_varoe/       ← slike pčela bez vidljive varoe
-│   │   └── varoa/           ← slike pčela sa varoom
+│   │   ├── bez_varoe/
+│   │   └── varoa/
 │   ├── val/
 │   │   ├── bez_varoe/
 │   │   └── varoa/
-│   └── test/
-│       ├── bez_varoe/
-│       └── varoa/
+│   ├── test/
+│   │   ├── bez_varoe/
+│   │   └── varoa/
+│   └── podjela.csv          ← ime slike, klasa, dio
 ├── modeli/                  ← istrenirane mreže (putanje.modeli)
 └── rezultati/               ← predikcije i figure sa pčelama (putanje.rezultati)
 ```
 
-Ime foldera je oznaka klase. Ista pčela (ili susjedne slike iz istog videa)
-ne smije biti u dva različita dijela, inače test mjeri pamćenje, a ne prepoznavanje.
+Folder `dataset/` se ne pravi ručno, nego komandom:
+
+```bash
+python -m varoa.podaci.priprema
+```
+
+Ime foldera je oznaka klase. Pravila podjele i broj slika: [`docs/dataset.md`](../docs/dataset.md).
 
 Putanje se upisuju u `config_lokalno.yaml` u korijenu repoa (uputstvo u glavnom
 README-u, sekcija *Lokalna konfiguracija*). Kod ih čita sa:
@@ -46,5 +52,3 @@ from varoa.konfiguracija import ucitaj_konfiguraciju
 
 cfg = ucitaj_konfiguraciju()
 ```
-
-Opis samih podataka: [`docs/dataset.md`](../docs/dataset.md).
