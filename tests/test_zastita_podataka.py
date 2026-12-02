@@ -11,7 +11,7 @@ _spec.loader.exec_module(provjeri)
 
 
 @pytest.mark.parametrize("putanja", [
-    "data/raw/V1_000512.jpg", "data/neki.csv", "slika.png", "src/python/x.jpg",
+    "data/raw/V1_000512.jpg", "data/neki.csv", "slika.png", "src/varoa/x.jpg",
     "notebooks/maska.npy", "results/graf.png", "models/resnet.pth", "x/podaci.pkl",
 ])
 def test_zabranjeno(putanja):
@@ -20,7 +20,7 @@ def test_zabranjeno(putanja):
 
 @pytest.mark.parametrize("putanja", [
     "data/README.md", "data/raw/.gitkeep", "docs/slike/dijagram.png",
-    "results/21_mjere.csv", "src/python/varoa/izdvajanje.py", "README.md",
+    "results/21_mjere.csv", "src/varoa/trening.py", "README.md",
 ])
 def test_dozvoljeno(putanja):
     assert provjeri.problem(putanja) is None

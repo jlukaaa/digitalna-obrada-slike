@@ -1,0 +1,15 @@
+# Postavke treninga. Ovaj fajl IDE u git – putanje NE (one su u config_lokalno.yaml).
+
+model:
+  ime: resnet18          # pretrenirana mreža iz torchvision
+  pretreniran: true
+
+podaci:
+  velicina_slike: 224
+  klase: [bez_varoe, varoa]
+
+trening:
+  epohe: 20
+  batch: 32
+  lr: 0.001
+  seed: 42               # ista podjela i isti rezultat pri ponovnom pokretanju

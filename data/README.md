@@ -17,25 +17,29 @@ Podaci se **ne dijele dalje** bez dozvole vlasnika.
 
 ## Lokalno postavljanje
 
-Podaci stoje **van repozitorija**, bilo gdje na disku. Preporučena struktura:
+Podaci stoje **van repozitorija**, bilo gdje na disku. Kod očekuje ovaj raspored:
 
 ```
 <bilo gdje>/
-├── varoa_dataset/           ← laboratorijski dataset (putanje.lab_v1)
-│   ├── data.yaml
-│   ├── images/{train,val}/
-│   └── labels/{train,val}/
-├── kosnica_ulaz/            ← sirove slike iz košnice (putanje.kosnica)
-│   ├── 2026-07-28/
-│   ├── 2026-08-01/
-│   └── ...
-├── kosnica_izlaz/           ← izrezi pčela (putanje.predobrada)
+├── dataset/                 ← skup za učenje (putanje.dataset)
+│   ├── train/
+│   │   ├── bez_varoe/       ← slike pčela bez vidljive varoe
+│   │   └── varoa/           ← slike pčela sa varoom
+│   ├── val/
+│   │   ├── bez_varoe/
+│   │   └── varoa/
+│   └── test/
+│       ├── bez_varoe/
+│       └── varoa/
 ├── modeli/                  ← istrenirane mreže (putanje.modeli)
-└── rezultati/               ← slike rezultata (putanje.rezultati)
+└── rezultati/               ← predikcije i figure sa pčelama (putanje.rezultati)
 ```
 
+Ime foldera je oznaka klase. Ista pčela (ili susjedne slike iz istog videa)
+ne smije biti u dva različita dijela, inače test mjeri pamćenje, a ne prepoznavanje.
+
 Putanje se upisuju u `config_lokalno.yaml` u korijenu repoa (uputstvo u glavnom
-README-u, sekcija *Pokretanje*). Kod ih čita sa:
+README-u, sekcija *Lokalna konfiguracija*). Kod ih čita sa:
 
 ```python
 from varoa.konfiguracija import ucitaj_konfiguraciju

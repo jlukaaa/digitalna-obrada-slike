@@ -23,8 +23,9 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      # opencv-python-headless: ista biblioteka, bez grafičkog prikaza (server nema ekran)
+      # PyTorch CPU verzija: server nema grafičku kartu, a CPU paket je mnogo manji
       - run: |
-          pip install numpy scipy opencv-python-headless scikit-image pandas matplotlib pyyaml tqdm pytest
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy pillow pandas matplotlib scikit-learn pyyaml tqdm pytest
           pip install --no-deps -e .
       - run: pytest -v

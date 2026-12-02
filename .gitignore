@@ -1,13 +1,3 @@
-# ---- MATLAB ----
-*.asv
-*.m~
-*.mex*
-slprj/
-*.autosave
-*.slxc
-codegen/
-octave-workspace
-
 # ---- Python ----
 __pycache__/
 *.py[cod]
@@ -68,7 +58,6 @@ mlruns/
 wandb/
 # ---- Lokalna konfiguracija (putanje do dataseta) ----
 config_lokalno.yaml
-src/matlab/config_lokalno.m
 
 # ---- Nizovi i serijalizovani objekti (mogu sadržavati slike iz dataseta) ----
 *.npy

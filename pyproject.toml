@@ -9,7 +9,7 @@ description = "Detekcija varoe na pčelama – digitalna obrada slike"
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]
-where = ["src/python"]
+where = ["src"]
 
 [tool.ruff]
 line-length = 120
