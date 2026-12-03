@@ -47,9 +47,9 @@ def balans_prema_pozadini(
 def ukloni_sum(slika: np.ndarray, filter: str = "bilateral", velicina: int = 5) -> np.ndarray:
     """Uklanjanje šuma prije CLAHE-a, da se šum ne pojača zajedno sa kontrastom."""
     if filter == "median":
-        return cv2.medianBlur(slika, velicina)  
+        return cv2.medianBlur(slika, velicina)
     if filter == "bilateral":
-        return cv2.bilateralFilter(slika, velicina, 50, 50)  
+        return cv2.bilateralFilter(slika, velicina, 50, 50)
     raise ValueError(f"Nepoznat filter: {filter!r}. Dozvoljeno: median, bilateral.")
 
 
