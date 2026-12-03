@@ -32,7 +32,15 @@ class DopuniDoKvadrata:
 
 def za_trening(velicina: int = VELICINA):
     """Promjena veličine, augmentacija (okretanje, boja...) i normalizacija."""
-    raise NotImplementedError
+    return T.Compose ([ DopuniDoKvadrata (),
+        T.Resize((velicina,velicina)),
+        T.RandomHorizontalFlip(),
+        T.RandomVerticalFlip(),
+        T.RandomRotation(15, fill=SIVA ),
+        T.ColorJitter(brightness=0.2, contrast=0.2),
+        T.ToTensor(),
+        T.Normalize(SREDINA, STD),
+       ])
 
 
 def za_evaluaciju(velicina: int = VELICINA):
