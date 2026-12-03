@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 from PIL import Image, ImageOps
+from torchvision import transforms as T
 
 VELICINA = 224      # ulaz mreže: VELICINA × VELICINA px
 
 SIVA = (128, 128, 128)
+SREDINA = (0.485, 0.456, 0.406)
+STD = (0.229, 0.224, 0.225)
 
 class DopuniDoKvadrata:
     """ Dopuni sliku do kvadrata sivom bojom, sa originalom u sredini"""
@@ -34,7 +37,6 @@ def za_trening(velicina: int = VELICINA):
 
 def za_evaluaciju(velicina: int = VELICINA):
     """Samo promjena veličine i normalizacija, bez nasumičnih izmjena.
-
     Ista transformacija se koristi u evaluaciji, predikciji i interfejsu.
     """
-    raise NotImplementedError
+    return T.Compose([ DopuniDoKvadrata(), T.Resize((velicina, velicina)), T.ToTensor(), T.Normalize(SREDINA, STD),])
