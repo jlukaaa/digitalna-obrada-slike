@@ -11,7 +11,8 @@ Raspored pravi ``python -m varoa.podaci.priprema`` (vidi ``data/README.md``)::
 from __future__ import annotations
 
 from pathlib import Path
-
+from collections import Counter
+import torch
 from torchvision.datasets import ImageFolder
 
 
@@ -32,3 +33,16 @@ def ucitaj_skup(korijen: Path, dio: str, transformacija=None):
     if tuple(skup.classes) != KLASE:
         raise ValueError(f"Očekivane klase {KLASE}, a dobivene {skup.classes}")
     return skup
+
+
+def tezine_klasa(skup):
+    """Tezine za funkciju gubitka, obrnuto proporcionalne broju slika klase.
+    Rjedja klasa (varoa) dobija vecu tezinu, pa greska na njoj vise "kosta" u treningu
+    """
+
+    brojac = Counter(skup.targets)
+    ukupno = len(skup.targets)
+    broj_klasa = len(KLASE)
+
+    tezine = [ukupno / (broj_klasa * brojac[i]) for i in range(broj_klasa)]
+    return torch.tensor(tezine, dtype=torch.float32)
