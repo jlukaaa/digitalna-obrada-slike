@@ -1,7 +1,19 @@
 # Metoda
 
-> Opis cijele metode (klasična grana, CNN i fuzija) dolazi u #50.
-> Ovdje su koraci klasične obrade, redom kako nastaju.
+## Pregled
+
+![Metoda](slike/metoda.svg)
+
+Dvije grane rade na istoj slici pčele:
+
+- **klasična obrada slike** (glavna metoda): normalizacija → maska tijela → boja → oblik;
+- **neuronska mreža** (poređenje): ResNet18, vjerovatnoća varoe za cijelu pčelu.
+
+Fuzija ih spaja u konačnu odluku. Pragovi svih metoda biraju se na val dijelu za
+**preciznost za klasu varoa ≥ 95%**, uz što veći recall, jer su lažne uzbune gore od
+propuštenih slučajeva. Test dio se koristi samo jednom, za konačno poređenje.
+
+Sekcije ispod opisuju korake klasične grane redom kako nastaju.
 
 ## 1. Normalizacija osvjetljenja i boje
 
