@@ -48,8 +48,7 @@ digitalna-obrada-slike/
 │   └── provjeri_podatke.py     ✅ provjera da u repou nema zaštićenih podataka
 ├── src/varoa/                  paket projekta
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
-│   ├── podaci/                 ✅ priprema skupa (podjela train/val/test)
-│   │                           🛠 Dataset, transformacije
+│   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
 │   ├── model/                  🛠 arhitektura mreže, snimanje i učitavanje težina
 │   ├── trening.py              🛠 treniranje modela
 │   ├── evaluacija.py           🛠 metrike i matrica konfuzije

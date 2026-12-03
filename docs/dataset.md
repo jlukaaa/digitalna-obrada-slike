@@ -64,6 +64,23 @@ Pčela sa varoom i polenom (ili hlađenjem) je u `varoa`.
   `<putanje.dataset>/podjela.csv`.
 - Ako neka slika iz `data.json` nedostaje u `images_300/`, skripta je preskače i javi koliko ih je.
 
+## Ulaz u mrežu
+
+`varoa.podaci.transformacije`, redom:
+
+1. **Dopuna do kvadrata** sivom bojom `(128, 128, 128)`, sa slikom u sredini. Slika se ne
+   razvlači, pa varoa zadržava svoj oblik.
+2. **Promjena veličine** na 224 × 224 px.
+3. **Samo u treningu (augmentacija):** nasumično okretanje lijevo-desno i gore-dolje,
+   rotacija do ±15° (uglovi sivi), promjena svjetline i kontrasta do 20%.
+   Nijansa boje se ne mijenja, jer je crveno-smeđa boja važna osobina varoe.
+4. **Normalizacija** srednjom vrijednošću i standardnom devijacijom ImageNet-a, jer je mreža
+   pretrenirana na njemu.
+
+Validacija, test, predikcija i interfejs koriste istu transformaciju, bez koraka 3.
+
+Težine klasa za funkciju gubitka (`tezine_klasa`, train dio): bez_varoe 0,62, varoa 2,58.
+
 ## Poznati problemi
 
 - **Neuravnotežene klase**, otprilike 1 : 4 (varoa : bez varoe). Rješava se u treningu
