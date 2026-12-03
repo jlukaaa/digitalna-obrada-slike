@@ -12,7 +12,14 @@ from varoa.konfiguracija import KORIJEN_REPOA
 
 
 def boja_pozadine(slika: np.ndarray, sirina_ruba: int = 5) -> np.ndarray:
-    """Medijan boje piksela sa rubova slike (tamo je skoro uvijek pozadina)."""
+    """Boja pozadine kao medijan piksela sa rubova slike (tamo je skoro uvijek pozadina).
+
+    Ulaz:
+        slika: RGB, uint8, oblik (visina, širina, 3).
+        sirina_ruba: koliko piksela sa svake strane se uzima.
+    Izlaz:
+        niz od 3 broja: R, G, B pozadine.
+    """
     r = sirina_ruba
     okvir = np.concatenate(
         [
@@ -36,6 +43,14 @@ def balans_prema_pozadini(
 
     Faktor je ograničen na [min_faktor, max_faktor], za slučaj da pčela prekrije rub
     slike, pa je boja pozadine pogrešno izmjerena.
+
+    Ulaz:
+        slika: RGB, uint8, oblik (visina, širina, 3).
+        referenca: ciljna boja pozadine [R, G, B].
+        sirina_ruba: px sa svake strane za mjerenje pozadine.
+        min_faktor, max_faktor: granice korekcije.
+    Izlaz:
+        nova slika istog oblika, uint8.
     """
     pozadina = boja_pozadine(slika, sirina_ruba)
     faktor = np.clip(np.asarray(referenca) / pozadina, min_faktor, max_faktor)
@@ -45,7 +60,17 @@ def balans_prema_pozadini(
 
 
 def ukloni_sum(slika: np.ndarray, filter: str = "bilateral", velicina: int = 5) -> np.ndarray:
-    """Uklanjanje šuma prije CLAHE-a, da se šum ne pojača zajedno sa kontrastom."""
+    """Uklanjanje šuma prije CLAHE-a, da se šum ne pojača zajedno sa kontrastom.
+
+    Ulaz:
+        slika: RGB, uint8.
+        filter: "median" ili "bilateral".
+        velicina: veličina susjedstva u px (neparan broj).
+    Izlaz:
+        filtrirana slika istog oblika.
+    Greške:
+        ValueError za nepoznat filter.
+    """
     if filter == "median":
         return cv2.medianBlur(slika, velicina)
     if filter == "bilateral":
@@ -54,7 +79,15 @@ def ukloni_sum(slika: np.ndarray, filter: str = "bilateral", velicina: int = 5) 
 
 
 def izjednaci_svjetlinu(slika: np.ndarray, clip: float = 2.0, mreza: int = 8) -> np.ndarray:
-    """CLAHE samo na kanalu svjetline (V u HSV), pa se nijansa boje ne mijenja."""
+    """CLAHE samo na kanalu svjetline (V u HSV), pa se nijansa boje ne mijenja.
+
+    Ulaz:
+        slika: RGB, uint8.
+        clip: koliko se kontrast smije pojačati.
+        mreza: slika se dijeli na mreža × mreža polja.
+    Izlaz:
+        slika istog oblika, RGB, uint8.
+    """
     hsv = cv2.cvtColor(slika, cv2.COLOR_RGB2HSV)
     h, s, v = cv2.split(hsv)  # tri posebna kanala
 
@@ -66,7 +99,13 @@ def izjednaci_svjetlinu(slika: np.ndarray, clip: float = 2.0, mreza: int = 8) ->
 
 
 def ucitaj_postavke(fajl=None) -> dict:
-    """Učitaj configs/klasicno.yaml (ili zadati fajl) kao rječnik."""
+    """Učitaj parametre klasične obrade.
+
+    Ulaz:
+        fajl: putanja do YAML fajla; bez nje configs/klasicno.yaml.
+    Izlaz:
+        rječnik sa sekcijama (npr. "normalizacija").
+    """
     fajl = fajl or KORIJEN_REPOA / "configs" / "klasicno.yaml"
     with open(fajl, encoding="utf-8") as f:
         return yaml.safe_load(f)
@@ -75,7 +114,11 @@ def ucitaj_postavke(fajl=None) -> dict:
 def normalizuj(slika: np.ndarray, p: dict) -> np.ndarray:
     """Balans boje prema pozadini → uklanjanje šuma → CLAHE na svjetlini.
 
-    p je sekcija "normalizacija" iz configs/klasicno.yaml.
+    Ulaz:
+        slika: RGB, uint8, oblik (visina, širina, 3).
+        p: sekcija "normalizacija" iz configs/klasicno.yaml (vidi ucitaj_postavke).
+    Izlaz:
+        normalizovana slika istog oblika, uint8.
     """
     slika = balans_prema_pozadini(slika, p["referenca_pozadine"], p["sirina_ruba"], p["min_faktor"], p["max_faktor"])
     slika = ukloni_sum(slika, p["filter"], p["filter_velicina"])
