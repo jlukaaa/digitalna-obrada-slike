@@ -6,31 +6,32 @@
 
 Projekat iz predmeta **Digitalna obrada slike**.
 
-Cilj je automatski prepoznati pčele zaražene grinjom *Varroa destructor*.
-Neuronska mreža za sliku jedne pčele odlučuje da li je na njoj vidljiva varoa.
+Cilj je automatski prepoznati pčele zaražene grinjom *Varroa destructor*, uz što manje
+lažnih uzbuna. Glavna metoda je **klasična obrada slike** (boja i oblik grinje), a
+neuronska mreža služi kao poređenje i kao dio konačne odluke.
 
 ## Ideja
 
-```
-Slika pčele
-   │
-   ▼
-[1] Predobrada          ista veličina (224×224), normalizacija boja
-   │
-   ▼
-[2] Klasifikator (CNN)  pretrenirana mreža (transfer learning),
-   │                    dotrenirana na našem skupu
-   ▼
-[3] Rezultat            varoa / bez varoe + vjerovatnoća
-```
+![Metoda](docs/slike/metoda.svg)
 
-Model se trenira i testira na skupu slika pčela (vidi [Podaci](#️-podaci)).
-Kasnije se pravi **interfejs**: korisnik ubaci sliku, a ona prolazi kroz isti put
-i dobija rezultat.
+Slika pčele prolazi kroz dvije grane:
 
-Trening, evaluacija i interfejs koriste istu funkciju `predvidi()` iz
-`varoa.predikcija`. Zato interfejs ne zavisi od detalja treninga: dovoljno mu je
-da zna gdje je istreniran model.
+- **Klasična obrada slike (glavna metoda):** normalizacija osvjetljenja i boje → maska tijela
+  pčele → kandidati za varou po boji (HSV prag i morfologija) → osobine oblika kandidata
+  (površina, okruglost, elipsa).
+- **Neuronska mreža (poređenje):** pretrenirani ResNet18, dotreniran na našem skupu, daje
+  vjerovatnoću varoe za cijelu pčelu.
+
+**Fuzija** spaja osobine boje i oblika sa vjerovatnoćom iz mreže u konačnu odluku. Klasična
+grana uz to pokazuje *gdje* je varoa na slici.
+
+**Kriterij uspjeha:** što manje lažnih uzbuna. Pragovi se biraju na val dijelu tako da
+preciznost za klasu varoa bude bar 95%, uz što veći recall. Za sve tri varijante (samo boja i
+oblik, samo CNN, fuzija) prijavljuju se precision, recall i F0.5. Detalji su u
+[`docs/metoda.md`](docs/metoda.md).
+
+**Interfejs** (kasnije) iz bilo koje slike izdvoji pčelu i pošalje je kroz isti postupak.
+Sve ide preko `varoa.predikcija`, pa interfejs ne zavisi od detalja treninga.
 
 > Raniji pristup klasičnom obradom slike (izdvajanje pčela, praćenje kroz
 > slike, ujednačavanje) sačuvan je pod tagom
@@ -49,12 +50,14 @@ digitalna-obrada-slike/
 ├── src/varoa/                  paket projekta
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
+│   ├── klasicno/               ✅ normalizacija  🛠 maska tijela, boja, oblik
 │   ├── model/                  🛠 arhitektura mreže, snimanje i učitavanje težina
 │   ├── trening.py              🛠 treniranje modela
 │   ├── evaluacija.py           🛠 metrike i matrica konfuzije
+│   ├── fuzija.py               🛠 spajanje klasične grane i CNN-a
 │   └── predikcija.py           🛠 predvidi(slika) → rezultat
 ├── app/                        🛠 interfejs
-├── configs/                    🛠 hiperparametri treninga (.yaml)
+├── configs/                    ✅ trening.yaml, klasicno.yaml
 ├── notebooks/                  ✅ eksperimenti (bez izlaza, vidi notebooks/README.md)
 ├── tests/                      ✅ testovi (na umjetnim slikama)
 ├── docs/                       ✅ dokumentacija i izvještaj
@@ -177,13 +180,14 @@ Pravila rada (grane, commitovi, Pull Requestovi, tabla): [CONTRIBUTING.md](CONTR
 
 Napredak se prati na [Projects tabli](https://github.com/users/jlukaaa/projects) po fazama:
 
-| # | Faza (milestone) | Release |
+| Release | Faza (milestone) | Stanje |
 |---|---|---|
-| 1 | Priprema projekta i analiza podataka | `v0.1` ✅ |
-| 2 | Priprema skupova za učenje | `v0.2` |
-| 3 | Klasifikator (CNN) | `v0.3` |
-| 4 | Evaluacija i analiza | `v0.4` |
-| 5 | Interfejs | `v0.5` |
-| 6 | Izvještaj i prezentacija | `v1.0` |
+| `v0.1` | Priprema projekta i analiza podataka | ✅ |
+| `v0.2` | Izdvajanje pčela sa slika iz košnice | ✅ |
+| `v0.3` | Predobrada dataseta | u toku |
+| `v0.4` | Kandidati po boji i obliku | u toku |
+| `v0.5` | CNN i fuzija | |
+| `v0.6` | Interfejs | |
+| `v1.0` | Izvještaj i predaja | |
 
 Opis svake faze (zadatak, rezultat, kada je gotova) je u opisu milestonea na GitHubu.
