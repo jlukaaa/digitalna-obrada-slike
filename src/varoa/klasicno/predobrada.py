@@ -5,9 +5,8 @@ Slika je numpy niz RGB, tip uint8, oblik (visina, širina, 3).
 
 from __future__ import annotations
 
-
-import numpy as np
 import cv2
+import numpy as np
 import yaml
 from varoa.konfiguracija import KORIJEN_REPOA
 
@@ -48,9 +47,9 @@ def balans_prema_pozadini(
 def ukloni_sum(slika: np.ndarray, filter: str = "bilateral", velicina: int = 5) -> np.ndarray:
     """Uklanjanje šuma prije CLAHE-a, da se šum ne pojača zajedno sa kontrastom."""
     if filter == "median":
-        return cv2.medianBlur(slika, velicina)  # 1)
+        return cv2.medianBlur(slika, velicina)  
     if filter == "bilateral":
-        return cv2.bilateralFilter(slika, velicina, 50, 50)  # 2)
+        return cv2.bilateralFilter(slika, velicina, 50, 50)  
     raise ValueError(f"Nepoznat filter: {filter!r}. Dozvoljeno: median, bilateral.")
 
 
