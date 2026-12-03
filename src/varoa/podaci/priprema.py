@@ -41,7 +41,7 @@ from pathlib import Path
 
 from varoa.podaci.dataset import DIJELOVI, KLASE
 
-UDJELI = (0.70, 0.15, 0.15)  # train, val, test
+UDJELI = (0.70, 0.15, 0.15)     # train, val, test
 SEED = 42
 FOLDER_SLIKA = "images_300"
 FAJL_OZNAKA = "data.json"
@@ -65,11 +65,13 @@ def podijeli(imena_po_klasi: dict[str, list[str]], udjeli=UDJELI, seed: int = SE
     rng = random.Random(seed)
     redovi = []
     for klasa in sorted(imena_po_klasi):
-        imena = sorted(imena_po_klasi[klasa])  # sortiranje: ista podjela bez obzira na redoslijed u JSON-u
+        imena = sorted(imena_po_klasi[klasa])   # sortiranje: ista podjela bez obzira na redoslijed u JSON-u
         rng.shuffle(imena)
         n_train = round(udjeli[0] * len(imena))
         n_val = round(udjeli[1] * len(imena))
-        granice = {"train": imena[:n_train], "val": imena[n_train : n_train + n_val], "test": imena[n_train + n_val :]}
+        granice = {"train": imena[:n_train],
+                   "val": imena[n_train:n_train + n_val],
+                   "test": imena[n_train + n_val:]}
         for dio, dio_imena in granice.items():
             redovi += [(ime, klasa, dio) for ime in dio_imena]
     return sorted(redovi)
@@ -87,7 +89,9 @@ def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False) -
 
     postojeci = [d for d in DIJELOVI if (cilj / d).exists()]
     if postojeci and not prepisi:
-        raise FileExistsError(f"U {cilj} već postoji {', '.join(postojeci)}. Pokreni sa --prepisi za novu podjelu.")
+        raise FileExistsError(
+            f"U {cilj} već postoji {', '.join(postojeci)}. Pokreni sa --prepisi za novu podjelu."
+        )
     for d in postojeci:
         shutil.rmtree(cilj / d)
 
@@ -137,7 +141,6 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
 
     from varoa.konfiguracija import ucitaj_konfiguraciju
-
     cfg = ucitaj_konfiguraciju()
     brojevi = pripremi(cfg["putanje"]["izvor"], cfg["putanje"]["dataset"], seed=args.seed, prepisi=args.prepisi)
     ispisi_tabelu(brojevi)
