@@ -9,3 +9,9 @@ normalizacija:
   clahe_mreza: 8                        # slika se dijeli na mrezu od 8x8 blokova, svaki se blok kontrastira posebno
   filter: bilateral
   filter_velicina: 5
+
+maska_tijela:
+  otvaranje: 3
+  zatvaranje: 15
+  uklanjanje_nogu: 21
+  min_udio_dijela: 0.2
