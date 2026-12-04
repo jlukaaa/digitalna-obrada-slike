@@ -1,0 +1,19 @@
+mjere,auc_cv,auc_od,auc_do,slike
+"samo veličina (širina, visina, omjer)",0.5,0.5,0.5,original
+samo svjetlina i kontrast,0.5848,0.5676,0.6017,original
+"samo pozadina (R, G, B)",0.6057,0.5904,0.6204,original
+"samo pozadina, bočno (R, G, B)",0.6093,0.5939,0.6235,original
+"samo boja (S, V, udio obojenih, histogram H)",0.7678,0.7549,0.7808,original
+sve zajedno,0.7949,0.7822,0.8071,original
+"samo veličina (širina, visina, omjer)",0.5,0.5,0.5,normalizovano
+samo svjetlina i kontrast,0.5948,0.5777,0.612,normalizovano
+"samo pozadina (R, G, B)",0.6016,0.5844,0.6183,normalizovano
+"samo pozadina, bočno (R, G, B)",0.5148,0.4956,0.5325,normalizovano
+"samo boja (S, V, udio obojenih, histogram H)",0.7991,0.7864,0.8108,normalizovano
+sve zajedno,0.8057,0.7931,0.8168,normalizovano
+"samo veličina (širina, visina, omjer)",0.5,0.5,0.5,"original, bez polena"
+samo svjetlina i kontrast,0.5504,0.5315,0.5671,"original, bez polena"
+"samo pozadina (R, G, B)",0.5819,0.5647,0.598,"original, bez polena"
+"samo pozadina, bočno (R, G, B)",0.5863,0.5694,0.6017,"original, bez polena"
+"samo boja (S, V, udio obojenih, histogram H)",0.7357,0.7214,0.7498,"original, bez polena"
+sve zajedno,0.7683,0.7549,0.7818,"original, bez polena"

@@ -81,6 +81,22 @@ Validacija, test, predikcija i interfejs koriste istu transformaciju, bez koraka
 
 Težine klasa za funkciju gubitka (`tezine_klasa`, train dio): bez_varoe 0,62, varoa 2,58.
 
+## Razlike između klasa osim varoe
+
+Analiza: `notebooks/48_analiza_slika.ipynb`, brojevi u `results/analiza_slika*.csv` (#48).
+
+- Sve slike su **150 × 300 px**. U `images_300/` je 7507 slika, a u `data.json` 7490;
+  17 slika nema oznaku i ne koristi se.
+- Svjetlina je ista u obje klase; kontrast je kod varoe veći za 2 %.
+- **Pozadina** je kod slika sa varoom malo zelenija i plavlja (d ≈ 0,3). Sama boja pozadine
+  razdvaja klase sa AUC 0,61 (0,59–0,62), i kad se mjeri samo sa bočnih rubova.
+  Nakon `normalizuj()` (#64) pozadina mjerena sa bočnih rubova više ne razlikuje klase
+  (AUC 0,51), ali svjetlina dobija novu razliku u suprotnom smjeru (AUC 0,40, d ≈ −0,33),
+  vjerovatno zbog CLAHE-a, koji svjetlinu prilagođava sadržaju slike.
+- Pčele sa polenom (skoro sve u `bez_varoe`) imaju više žuto-narandžaste nijanse, pa mreža
+  može naučiti "polen → nema varoe". Polen ipak objašnjava samo dio razlike: i bez njih
+  `bez_varoe` ima više žute od varoe.
+
 ## Poznati problemi
 
 - **Neuravnotežene klase**, otprilike 1 : 4 (varoa : bez varoe). Rješava se u treningu
@@ -101,6 +117,6 @@ Težine klasa za funkciju gubitka (`tezine_klasa`, train dio): bez_varoe 0,62, v
 
 ## Otvorena pitanja
 
-- [ ] Koja je rezolucija slika i je li ista za sve?
+- [x] Koja je rezolucija slika i je li ista za sve? Rezolucija je 150 × 300 px i ista je za sve (#48).
 - [ ] Ima li skoro istih slika (ista pčela iz uzastopnih kadrova)? Provjeriti npr. poređenjem
   umanjenih slika; ako ih ima, grupisati ih prije podjele.
