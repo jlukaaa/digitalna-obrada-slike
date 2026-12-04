@@ -20,7 +20,7 @@ def udaljenost_od_pozadine(slika: np.ndarray, referenca) -> np.ndarray:
         siva slika uint8: pozadina tamna, pčela svijetla.
     """
 
-    razlika = slika.astype(float) - np.asarray(referenca, dtype=float)          # za svaki piksel: R, G, B razlika od pozadine
+    razlika = slika.astype(float) - np.asarray(referenca, dtype=float)    # za svaki piksel: R, G, B razlika od pozadine
     udaljenost = np.linalg.norm(razlika, axis=2)                  # jedna brojka po pikselu: koliko je "daleko"
     return np.clip(udaljenost, 0, 255).astype(np.uint8)
 
