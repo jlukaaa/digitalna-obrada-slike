@@ -68,3 +68,6 @@ Konačna vrijednost `clip`-a bira se u evaluaciji klasične grane, po preciznost
 
 - Druga pčela ili dio lista na rubu slike kvari mjerenje pozadine (ublaženo granicama faktora).
 - Referenca je izračunata samo na train dijelu; val i test se ne koriste za podešavanje.
+- Slike na kojima pčela nije snimljena odozgo (sklupčana pčela, samo dio pčele) daju malu masku
+  (na 306 slika jedna, 6% slike). Maska tu nije pogrešna, ali takva slika nije pogodna za procjenu;
+  pravilo za njihovo isključivanje je poseban issue.
