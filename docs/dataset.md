@@ -90,7 +90,9 @@ Analiza: `notebooks/48_analiza_slika.ipynb`, brojevi u `results/analiza_slika*.c
 - Svjetlina je ista u obje klase; kontrast je kod varoe veći za 2 %.
 - **Pozadina** je kod slika sa varoom malo zelenija i plavlja (d ≈ 0,3). Sama boja pozadine
   razdvaja klase sa AUC 0,61 (0,59–0,62), i kad se mjeri samo sa bočnih rubova.
-  Balans boje prema pozadini (#64) tu razliku uklanja (AUC 0,51).
+  Nakon `normalizuj()` (#64) pozadina mjerena sa bočnih rubova više ne razlikuje klase
+  (AUC 0,51), ali svjetlina dobija novu razliku u suprotnom smjeru (AUC 0,40, d ≈ −0,33),
+  vjerovatno zbog CLAHE-a, koji svjetlinu prilagođava sadržaju slike.
 - Pčele sa polenom (skoro sve u `bez_varoe`) imaju više žuto-narandžaste nijanse, pa mreža
   može naučiti "polen → nema varoe". Polen ipak objašnjava samo dio razlike: i bez njih
   `bez_varoe` ima više žute od varoe.
