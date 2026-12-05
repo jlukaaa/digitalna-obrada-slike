@@ -25,7 +25,7 @@ def napravi_model(ime: str = "resnet18", broj_klasa: int = 2, pretreniran: bool 
     if ime != "resnet18":
         raise ValueError(f"Nepoznata arhitektura: {ime!r}. Podržano: resnet18.")
 
-    tezine = models.ResNet18_Weights.DEFAULT if pretreniran else None      # 1)
+    tezine = models.ResNet18_Weights.DEFAULT if pretreniran else None
     model = models.resnet18(weights=tezine)
-    model.fc = nn.Linear(model.fc.in_features, broj_klasa)                                         # 2) i 3)
+    model.fc = nn.Linear(model.fc.in_features, broj_klasa)
     return model
