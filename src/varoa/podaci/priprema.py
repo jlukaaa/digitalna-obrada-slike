@@ -13,20 +13,24 @@ Izlaz (``putanje.dataset``)::
     ├── train/{bez_varoe,varoa}/
     ├── val/{bez_varoe,varoa}/
     ├── test/{bez_varoe,varoa}/
-    └── podjela.csv        ime, klasa, dio
+    ├── podjela.csv        ime, klasa, dio
+    └── nepogodne.csv      ime, klasa, udio_tijela
 
 Pravila:
 
 - ``varoa``: ``varroa = true``
 - ``bez_varoe``: bez varoe i bez osa (zdrave, sa polenom, hlade košnicu)
 - izbacuje se: ``wasps = true`` (ose nisu pčele)
+- izbacuje se: slika na kojoj tijelo pčele zauzima manje od ``kvalitet.min_udio_tijela``
+  (``configs/klasicno.yaml``), npr. sklupčana pčela ili pčela na leđima; spisak ide u
+  ``nepogodne.csv`` (van repoa, sadrži imena slika)
 
 Podjela je stratifikovana (isti udio klasa u svakom dijelu) i ponovljiva:
 isti ``seed`` daje istu podjelu na svakom računaru.
 
 Upotreba::
 
-    python -m varoa.podaci.priprema [--seed 42] [--prepisi]
+    python -m varoa.podaci.priprema [--seed 42] [--prepisi] [--bez-provjere]
 """
 
 from __future__ import annotations
@@ -46,6 +50,7 @@ SEED = 42
 FOLDER_SLIKA = "images_300"
 FAJL_OZNAKA = "data.json"
 FAJL_PODJELE = "podjela.csv"
+FAJL_NEPOGODNE = "nepogodne.csv"
 
 
 def klasa_slike(oznake: dict) -> str | None:
@@ -77,11 +82,44 @@ def podijeli(imena_po_klasi: dict[str, list[str]], udjeli=UDJELI, seed: int = SE
     return sorted(redovi)
 
 
-def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False) -> Counter:
+def udio_tijela_slike(putanja: Path, postavke: dict) -> float:
+    """Udio tijela pčele na slici: normalizacija i maska tijela iz klasične grane.
+
+    Ulaz:
+        putanja: slika.
+        postavke: cijeli configs/klasicno.yaml (sekcije normalizacija i maska_tijela).
+    Izlaz:
+        broj od 0 do 1.
+    """
+    import numpy as np
+    from PIL import Image
+
+    from varoa.klasicno.predobrada import normalizuj
+    from varoa.klasicno.tijelo import maska_tijela, udio_tijela
+
+    with Image.open(putanja) as s:
+        slika = np.asarray(s.convert("RGB"))
+    p = postavke["normalizacija"]
+    slika = normalizuj(slika, p)
+    maska = maska_tijela(slika, p["referenca_pozadine"], **postavke["maska_tijela"])
+    return udio_tijela(maska)
+
+
+def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False,
+             postavke: dict | None = None) -> Counter:
     """Napravi ``cilj/{train,val,test}/{klasa}/`` i ``cilj/podjela.csv``.
 
     Slike koje su u ``data.json``, a nema ih u ``images_300``, preskaču se uz upozorenje.
-    Vraća broj slika po ``(dio, klasa)``.
+
+    Ulaz:
+        izvor: folder sa ``images_300/`` i ``data.json`` (``putanje.izvor``).
+        cilj: folder pripremljenog skupa (``putanje.dataset``).
+        seed: za ponovljivu podjelu.
+        prepisi: obriši postojeću podjelu.
+        postavke: cijeli ``configs/klasicno.yaml``; ako je zadan, izbacuju se slike sa
+            premalom maskom tijela i zapisuju u ``nepogodne.csv``. ``None`` = bez provjere.
+    Izlaz:
+        broj slika po ``(dio, klasa)``.
     """
     izvor, cilj = Path(izvor), Path(cilj)
     with open(izvor / FAJL_OZNAKA, encoding="utf-8") as f:
@@ -96,14 +134,20 @@ def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False) -
         shutil.rmtree(cilj / d)
 
     imena_po_klasi: dict[str, list[str]] = {k: [] for k in KLASE}
-    nedostaje, izbaceno = [], 0
+    nedostaje, izbaceno, nepogodne = [], 0, []
     for ime, e in oznake.items():
         klasa = klasa_slike(e)
+        putanja = izvor / FOLDER_SLIKA / ime
         if klasa is None:
             izbaceno += 1
-        elif not (izvor / FOLDER_SLIKA / ime).is_file():
+        elif not putanja.is_file():
             nedostaje.append(ime)
         else:
+            if postavke is not None:
+                udio = udio_tijela_slike(putanja, postavke)
+                if udio < postavke["kvalitet"]["min_udio_tijela"]:
+                    nepogodne.append((ime, klasa, round(udio, 3)))
+                    continue
             imena_po_klasi[klasa].append(ime)
 
     redovi = podijeli(imena_po_klasi, seed=seed)
@@ -118,6 +162,15 @@ def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False) -
         pisac = csv.writer(f)
         pisac.writerow(["ime", "klasa", "dio"])
         pisac.writerows(redovi)
+
+    if postavke is not None:
+        with open(cilj / FAJL_NEPOGODNE, "w", newline="", encoding="utf-8") as f:
+            pisac = csv.writer(f)
+            pisac.writerow(["ime", "klasa", "udio_tijela"])
+            pisac.writerows(sorted(nepogodne))
+        po_klasi = Counter(klasa for _, klasa, _ in nepogodne)
+        print(f"Izbačeno (tijelo < {postavke['kvalitet']['min_udio_tijela']:.0%} slike): {len(nepogodne)} "
+              f"– " + ", ".join(f"{k} {po_klasi[k]}" for k in KLASE))
 
     if nedostaje:
         print(f"⚠️  {len(nedostaje)} slika iz {FAJL_OZNAKA} nema u {FOLDER_SLIKA}/ (preskočeno), npr. {nedostaje[0]}")
@@ -138,11 +191,15 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Podjela BeeAlarmed slika na train/val/test.")
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--prepisi", action="store_true", help="obriši postojeću podjelu i napravi novu")
+    parser.add_argument("--bez-provjere", action="store_true", help="ne izbacuj slike sa premalom maskom tijela")
     args = parser.parse_args(argv)
 
+    from varoa.klasicno.predobrada import ucitaj_postavke
     from varoa.konfiguracija import ucitaj_konfiguraciju
     cfg = ucitaj_konfiguraciju()
-    brojevi = pripremi(cfg["putanje"]["izvor"], cfg["putanje"]["dataset"], seed=args.seed, prepisi=args.prepisi)
+    postavke = None if args.bez_provjere else ucitaj_postavke()
+    brojevi = pripremi(cfg["putanje"]["izvor"], cfg["putanje"]["dataset"], seed=args.seed, prepisi=args.prepisi,
+                       postavke=postavke)
     ispisi_tabelu(brojevi)
     print(f"\nGotovo: {cfg['putanje']['dataset']}")
 

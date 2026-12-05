@@ -78,8 +78,9 @@ Koristi se dataset projekta [BeeAlarmed](https://github.com/BeeAlarmed/BeeAlarme
 | Klasa | Slika | Iz oznaka |
 |---|---|---|
 | `varoa` | 1266 | `varroa = true` |
-| `bez_varoe` | 5274 | zdrave, sa polenom, hlade košnicu |
+| `bez_varoe` | 5264 | zdrave, sa polenom, hlade košnicu |
 | *izbačeno* | 950 | ose (`wasps = true`) |
+| *izbačeno* | 10 | tijelo < 20% slike (pčela nije snimljena odozgo) |
 
 Podjela 70 / 15 / 15 (train / val / test), stratifikovano po klasi.
 
