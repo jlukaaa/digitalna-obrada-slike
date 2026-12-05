@@ -97,6 +97,17 @@ Analiza: `notebooks/48_analiza_slika.ipynb`, brojevi u `results/analiza_slika*.c
   može naučiti "polen → nema varoe". Polen ipak objašnjava samo dio razlike: i bez njih
   `bez_varoe` ima više žute od varoe.
 
+## Skoro iste slike
+
+Analiza: `notebooks/49_skoro_iste_slike.ipynb`, brojevi u `results/skoro_iste_slike*.csv` (#49).
+
+- Skoro istih slika (uzastopni kadrovi iste pčele) ima mnogo. Mjera: korelacija slika smanjenih
+  na 32 × 64 u boji; na korelaciji 0,94 je oko 9 od 10 parova skoro ista slika, iznad još više.
+- **Curenje u sadašnjoj podjeli (približna donja granica, korelacija ≥ 0,94):** 62 test slike (6,3 %)
+  i 89 val slika (9,1 %) imaju skoro istu sliku u train dijelu. Stvarno curenje je gotovo sigurno veće.
+- Prag ispod kojeg skoro istih slika više nema nije pronađen (hash, korelacija bez pomaka i sa
+  pomakom, sa oduzetom prosječnom slikom, sa balansom pozadine, samo tijelo pčele).
+
 ## Poznati problemi
 
 - **Neuravnotežene klase**, otprilike 1 : 4 (varoa : bez varoe). Rješava se u treningu
@@ -107,6 +118,7 @@ Analiza: `notebooks/48_analiza_slika.ipynb`, brojevi u `results/analiza_slika*.c
   može biti na nekoliko uzastopnih slika. Imena su nasumična, pa se to ne može vidjeti iz
   imena. Ako takve slike završe i u train i u test dijelu, rezultat na testu je bolji nego
   što stvarno jeste.
+  Potvrđeno u #49: oko 6 % test slika (približna donja granica) ima skoro istu sliku u train dijelu.
 
 ## Pravila za podatke
 
@@ -118,5 +130,5 @@ Analiza: `notebooks/48_analiza_slika.ipynb`, brojevi u `results/analiza_slika*.c
 ## Otvorena pitanja
 
 - [x] Koja je rezolucija slika i je li ista za sve? Rezolucija je 150 × 300 px i ista je za sve (#48).
-- [ ] Ima li skoro istih slika (ista pčela iz uzastopnih kadrova)? Provjeriti npr. poređenjem
-  umanjenih slika; ako ih ima, grupisati ih prije podjele.
+- [x] Ima li skoro istih slika (ista pčela iz uzastopnih kadrova)? Da, mnogo; oko 6 % test slika
+  (približna donja granica) ima skoro istu sliku u train dijelu (#49). Grupisanje prije podjele: novi issue.

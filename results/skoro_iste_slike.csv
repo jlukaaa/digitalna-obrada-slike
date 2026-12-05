@@ -1,0 +1,5 @@
+metoda,prag,osnovni_prag,parova,train-train,train-val,train-test,val-val,val-test,test-test,val_sa_blizancem_u_train,test_sa_blizancem_u_train,test_sa_blizancem_u_train_ili_val,parova_razlicite_klase,test_sa_blizancem_u_train_%,val_sa_blizancem_u_train_%
+"korelacija 32x64 RGB, bez pomaka",0.94,True,1008,498,248,177,24,50,11,89,62,66,14,6.3201,9.0724
+"korelacija 32x64 RGB, bez pomaka",0.95,False,312,163,79,39,8,20,3,47,27,34,0,2.7523,4.791
+"korelacija 32x64 RGB, bez pomaka",0.96,False,141,73,33,16,2,15,2,25,15,21,0,1.5291,2.5484
+"korelacija 32x64 RGB, bez pomaka",0.97,False,63,34,14,7,1,7,0,12,7,10,0,0.7136,1.2232
