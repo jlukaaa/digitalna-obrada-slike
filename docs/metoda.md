@@ -68,3 +68,44 @@ Konačna vrijednost `clip`-a bira se u evaluaciji klasične grane, po preciznost
 
 - Druga pčela ili dio lista na rubu slike kvari mjerenje pozadine (ublaženo granicama faktora).
 - Referenca je izračunata samo na train dijelu; val i test se ne koriste za podešavanje.
+
+## 2. Maska tijela pčele
+
+`varoa.klasicno.tijelo.maska_tijela`, parametri u `configs/klasicno.yaml` (`maska_tijela`).
+Kandidati za varou se traže samo unutar maske, pa pozadina, druge pčele i noge ne mogu dati
+lažnu uzbunu.
+
+### Slika osobine: udaljenost od boje pozadine
+
+Upoređene tri sive slike, sve na normalizovanoj slici:
+
+- **siva slika**: svijetle pruge zatka su skoro iste kao pozadina;
+- **zasićenost S**: pčela i zelena pozadina su podjednako zasićene;
+- **udaljenost od boje pozadine** (Euklidska, u RGB): pozadina je skoro crna, a cijela pčela svijetla.
+
+Izabrana je udaljenost. Radi dobro jer je normalizacija svela pozadinu na referentnu boju.
+
+### Postupak
+
+1. **Otsu prag** na udaljenosti. Na provjerenim slikama prag je 100–106, dakle stabilan.
+2. **Otvaranje** 3 × 3: uklanja sitne mrlje.
+3. **Zatvaranje** 15 × 15: premošćuje pruge u zatku, gdje se kroz providna krila vidi pozadina.
+4. **Najveća kontura, ispunjena**: zadrži samo našu pčelu (ne komad druge na rubu) i popuni rupe.
+   Ovo je obavezno: tamna varoa i oči su u Otsu maski rupe, a varoa mora ostati u maski.
+5. **Otvaranje** 21 × 21: uklanja noge i antene. Varoa sjedi na grudima i zatku, a tamne noge
+   bi mogle proći prag boje. Element 15 ostavlja patrljke nogu, a 27 sužava zadak.
+6. Zadržavaju se svi dijelovi veći od 20% najvećeg, za slučaj da otvaranje presiječe struk.
+
+### Provjera
+
+Na 306 slika iz train dijela: prazna maska 0, sumnjivo mala maska (< 15% slike) 1,
+sumnjivo velika (> 70%) 0. Tijelo tipično zauzima 36% slike (medijan; raspon 6–54%).
+
+### Ograničenja
+
+- Između tijela i krila u masku uđe i malo zelene pozadine. Ne smeta, jer zelena ne prolazi
+  prag boje za varou.
+- Ako druga pčela dodiruje našu, mogu se spojiti u jednu konturu.
+- Slike na kojima pčela nije snimljena odozgo (sklupčana pčela, samo dio pčele) daju malu masku
+  (na 306 slika jedna, 6% slike). Maska tu nije pogrešna, ali takva slika nije pogodna za
+  procjenu; pravilo za njihovo isključivanje je poseban issue.
