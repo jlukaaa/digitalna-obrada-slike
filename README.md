@@ -51,7 +51,7 @@ digitalna-obrada-slike/
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
 │   ├── klasicno/               ✅ normalizacija  🛠 maska tijela, boja, oblik
-│   ├── model/                  🛠 arhitektura mreže, snimanje i učitavanje težina
+│   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje
 │   ├── trening.py              🛠 treniranje modela
 │   ├── evaluacija.py           🛠 metrike i matrica konfuzije
 │   ├── fuzija.py               🛠 spajanje klasične grane i CNN-a
