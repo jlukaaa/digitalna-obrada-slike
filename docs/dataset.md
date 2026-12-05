@@ -43,11 +43,26 @@ varoa + polen (1), polen + osa + hlađenje (1). Varoa i osa se nikad ne pojavlju
 | Klasa | Pravilo | Slika |
 |---|---|---|
 | `varoa` | `varroa = true` | 1266 |
-| `bez_varoe` | `varroa = false` i `wasps = false` | 5274 |
+| `bez_varoe` | `varroa = false` i `wasps = false` | 5264 |
 | *izbačeno* | `wasps = true` (ose nisu pčele) | 950 |
+| *izbačeno* | tijelo pčele zauzima < 20% slike (pčela nije snimljena odozgo) | 10 |
 
 Pčele sa polenom i pčele koje hlade košnicu su u `bez_varoe`, jer su to zdrave pčele.
 Pčela sa varoom i polenom (ili hlađenjem) je u `varoa`.
+
+
+### Nepogodne slike
+
+Slika se izbacuje ako maska tijela (`varoa.klasicno.tijelo.maska_tijela`) zauzima manje od
+20% slike (`kvalitet.min_udio_tijela` u `configs/klasicno.yaml`). Pravilo je u pripremi skupa,
+prije podjele, pa važi jednako za sve dijelove i na svakom računaru.
+
+- Na svih 6540 slika: 10 takvih, **sve `bez_varoe`**. Nijedna slika sa varoom nije izbačena.
+- 99% slika ima tijelo na bar 28% slike (medijan 36%), pa je prag daleko od normalnih slika.
+- Pregledom: sklupčana pčela snimljena sprijeda (4 slike) i pčela na leđima (6 slika). U obje
+  grupe su skoro identične slike iz uzastopnih kadrova.
+- Spisak: `<putanje.dataset>/nepogodne.csv` (van repoa, sadrži imena slika).
+- Isto pravilo kasnije koristi interfejs: "slika nije pogodna za procjenu".
 
 ## Podjela
 
@@ -55,10 +70,10 @@ Pčela sa varoom i polenom (ili hlađenjem) je u `varoa`.
 
 | Dio | bez_varoe | varoa | Ukupno |
 |---|---|---|---|
-| train | 3692 | 886 | 4578 |
-| val | 791 | 190 | 981 |
-| test | 791 | 190 | 981 |
-| **Ukupno** | **5274** | **1266** | **6540** |
+| train | 3685 | 886 | 4571 |
+| val | 790 | 190 | 980 |
+| test | 789 | 190 | 979 |
+| **Ukupno** | **5264** | **1266** | **6530** |
 
 - Isti `seed` daje istu podjelu na svakom računaru. Spisak (ime slike, klasa, dio) je u
   `<putanje.dataset>/podjela.csv`.
