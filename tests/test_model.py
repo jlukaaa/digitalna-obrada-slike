@@ -38,3 +38,12 @@ def test_sacuvaj_pa_ucitaj(tmp_path):
         assert torch.allclose(model(x), model2(x))
     assert meta2 == META
     assert model2.training is False
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="nema grafičke kartice")
+def test_ucitaj_na_gpu(tmp_path):
+    putanja = tmp_path / "m.pt"
+    sacuvaj(napravi_model(pretreniran=False), putanja, META)
+
+    model, _ = ucitaj(putanja, uredjaj="cuda")
+    assert next(model.parameters()).device.type == "cuda"

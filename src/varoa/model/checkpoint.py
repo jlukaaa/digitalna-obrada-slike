@@ -33,12 +33,13 @@ def ucitaj(putanja: Path, uredjaj: str = "cpu"):
         putanja: .pt fajl.
         uredjaj: "cpu" ili "cuda".
     Izlaz:
-        (model, metapodaci); model je u eval načinu (spreman za predikciju).
+        (model, metapodaci); model je na zadanom uređaju i u eval načinu (spreman za predikciju).
     """
     paket = torch.load(putanja, map_location=uredjaj, weights_only=True)
     meta = paket["metapodaci"]
 
     model = napravi_model(meta["ime"], broj_klasa=len(meta["klase"]), pretreniran=False)
     model.load_state_dict(paket["stanje"])
+    model.to(uredjaj)
     model.eval()
     return model, meta
