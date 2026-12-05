@@ -15,3 +15,6 @@ maska_tijela:
   zatvaranje: 15
   uklanjanje_nogu: 21
   min_udio_dijela: 0.2
+
+kvalitet:
+  min_udio_tijela: 0.2

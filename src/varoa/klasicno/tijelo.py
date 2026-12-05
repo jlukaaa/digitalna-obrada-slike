@@ -74,3 +74,13 @@ def maska_tijela(
     rezultat = np.zeros_like(maska)
     cv2.drawContours(rezultat, veliki, -1, 255, thickness=cv2.FILLED)
     return rezultat
+
+def udio_tijela(maska: np.ndarray) -> float:
+    """Koliki dio slike zauzima tijelo.
+
+    Ulaz:
+        maska: iz maska_tijela (255 tijelo, 0 ostalo).
+    Izlaz:
+        broj od 0 do 1.
+    """
+    return float((maska > 0).mean())

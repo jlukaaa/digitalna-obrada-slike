@@ -52,3 +52,11 @@ def test_druga_pcela_je_uklonjena():
 def test_prazna_slika_ne_puca():
     prazna = np.full((300, 150, 3), POZADINA, dtype=np.uint8)
     assert maska_tijela(prazna, POZADINA).max() == 0
+
+
+def test_udio_tijela():
+    from varoa.klasicno.tijelo import udio_tijela
+
+    maska = np.zeros((10, 10), dtype=np.uint8)
+    maska[:5] = 255                                  # gornja polovina je tijelo
+    assert udio_tijela(maska) == 0.5

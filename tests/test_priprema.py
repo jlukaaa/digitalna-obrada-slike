@@ -85,3 +85,35 @@ def test_pripremi_ne_prepisuje_bez_dozvole(izvor, tmp_path):
         pripremi(izvor, cilj)
     pripremi(izvor, cilj, seed=7, prepisi=True)
     assert sum(1 for _ in cilj.rglob("*.jpeg")) == 40
+
+
+def test_pripremi_izbacuje_slike_sa_premalim_tijelom(tmp_path):
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    from varoa.klasicno.predobrada import ucitaj_postavke
+
+    pozadina = (136, 220, 184)
+    folder = tmp_path / "bee_dataset"
+    (folder / "images_300").mkdir(parents=True)
+    oznake = {}
+    for i in range(6):                                   # normalne pčele: tijelo ~ 40% slike
+        slika = np.full((300, 150, 3), pozadina, dtype=np.uint8)
+        cv2.ellipse(slika, (75, 150), (45, 110), 0, 0, 360, (150, 90, 40), -1)
+        Image.fromarray(slika).save(folder / "images_300" / f"p{i}.png")
+        oznake[f"p{i}.png"] = _oznake(varroa=i < 3)
+    mala = np.full((300, 150, 3), pozadina, dtype=np.uint8)   # "sklupčana" pčela: ~ 5% slike
+    cv2.circle(mala, (75, 150), 25, (60, 50, 50), -1)
+    Image.fromarray(mala).save(folder / "images_300" / "mala.png")
+    oznake["mala.png"] = _oznake()
+    (folder / "data.json").write_text(json.dumps(oznake), encoding="utf-8")
+
+    cilj = tmp_path / "dataset"
+    brojevi = pripremi(folder, cilj, postavke=ucitaj_postavke())
+
+    assert sum(brojevi.values()) == 6                    # mala je izbačena
+    assert not list(cilj.rglob("mala.png"))
+    with open(cilj / "nepogodne.csv", encoding="utf-8") as f:
+        redovi = list(csv.DictReader(f))
+    assert [r["ime"] for r in redovi] == ["mala.png"]
