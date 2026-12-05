@@ -30,9 +30,9 @@ sredini, ista veličina, ista zelena podloga), pa na 8×8 ostaje uglavnom orijen
 3. Parovi sa korelacijom bar ``prag`` se broje po dijelovima (``prebroj_po_dijelovima``
    sa ``kolona="korelacija"``).
 
-Na ovom skupu ni ovo ne razdvaja dovoljno: zelena pozadina (~75 % slike) čini i različite
-pčele sličnim (korelacija ~0,8), a mali pomak između uzastopnih kadrova smanjuje korelaciju
-skoro istih slika.
+Na ovom skupu ni ovo ne razdvaja dovoljno: zelena pozadina (oko tri četvrtine slike) čini i
+različite pčele sličnim (korelacija ~0,8), a razlike u pozi (noge, antene) između uzastopnih
+kadrova smanjuju korelaciju skoro istih slika.
 
 **C. Korelacija sa oduzetom prosječnom slikom i malim pomakom** (``korelacija_sa_pomakom``).
 
@@ -45,6 +45,10 @@ skoro istih slika.
 3. Rezultat je tabela korelacija svih parova (n × n), koja se izračuna jednom i sačuva; ostale
    funkcije (``raspodjela_korelacija``, ``najslicniji_parovi``, ``parovi_u_opsegu``,
    ``parovi_iznad_praga``) primaju je kao ``matrica=``.
+
+Oduzimanje prosjeka je opcionalno (``oduzmi_prosjek``), a prije smanjenja se na svaku sliku može
+primijeniti obrada (``male_slike(obrada=...)``), npr. balans boje prema pozadini ili maska tijela.
+Na ovom skupu nijedna varijanta nije dala pouzdan prag (vidi ``notebooks/49_skoro_iste_slike.ipynb``).
 
 Funkcije vraćaju samo brojeve. Parovi sadrže redne brojeve slika (indekse), a imena slika
 se vežu tek u notebooku, pa se ne snimaju u ``results/``.
