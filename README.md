@@ -52,8 +52,7 @@ digitalna-obrada-slike/
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
 │   ├── klasicno/               ✅ normalizacija  🛠 maska tijela, boja, oblik
 │   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje
-│   ├── trening.py              🛠 treniranje modela
-│   ├── evaluacija.py           🛠 metrike i matrica konfuzije
+│   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)│   ├── evaluacija.py           🛠 metrike i matrica konfuzije
 │   ├── fuzija.py               🛠 spajanje klasične grane i CNN-a
 │   └── predikcija.py           🛠 predvidi(slika) → rezultat
 ├── app/                        🛠 interfejs
