@@ -1,126 +1,149 @@
 # Dataset
 
-> ⚠️ Dataset sadrži **zaštićene slike** i ne nalazi se u repozitoriju.
-> Ovaj dokument opisuje podatke **samo brojevima i riječima** – bez ijedne slike.
-> Gdje se podaci nabavljaju i kako se postavljaju lokalno: [`data/README.md`](../data/README.md).
+> ⚠️ Slike se **ne nalaze** u repozitoriju i ne smiju se dodati.
+> Ovaj dokument opisuje podatke **samo brojevima i riječima**, bez ijedne slike.
+> Gdje se podaci drže lokalno: [`data/README.md`](../data/README.md).
 
-## Pregled
+## Izvor
 
-Projekat koristi dva izvora slika koji se jako razlikuju:
+Dataset projekta [BeeAlarmed](https://github.com/BeeAlarmed/BeeAlarmed): slike pojedinačnih
+pčela snimljenih na ulazu u košnicu.
 
-| | Laboratorija (V1) | Košnica |
+```
+bee_dataset/
+├── images_300/      7490 slika (.jpeg), sve u jednom folderu
+├── data.json        oznake za svaku sliku
+├── expand.py        kopira slike u foldere po oznakama (ne koristimo)
+└── README.md
+```
+
+## Oznake (`data.json`)
+
+Za svaku sliku četiri oznake da/ne. Jedna slika može imati više oznaka.
+
+```json
+"l01Y3euvXnrq1XdlpA8oBVRc3uaXDKVo.jpeg": {
+    "cooling": false, "pollen": true, "varroa": false, "wasps": false
+}
+```
+
+| Oznaka | Značenje | Slika |
 |---|---|---|
-| Namjena | pozitivni primjeri (varoa) | negativni primjeri + test |
-| Pozadina | jednolična zelena | drvo (tekstura, boja slična pčeli) |
-| Pčela po slici | jedna, centrirana | više, bilo gdje u kadru |
-| Dužina pčele | ~222 px | ~500–530 px |
-| Osvjetljenje | ujednačeno, neutralno | toplo/žuto, sjene, odsjaji |
-| Oštrina | blago mutno (kompresija) | zamućenje od pokreta, različito po danu |
-| Oznake | okvir oko varoe i oko pčele (YOLO) | nema – označava se ručno |
+| `varroa` | na pčeli je vidljiva varoa | 1266 |
+| `pollen` | pčela nosi polen | 1035 |
+| `cooling` | pčela hladi košnicu (maše krilima) | 1141 |
+| `wasps` | osa, a ne pčela | 950 |
+| bez oznake | zdrava pčela, ništa posebno | 3258 |
 
-Glavni zadatak predobrade je da ove dvije vrste slika dovede u **isti prostor**, tako da
-se razlikuju samo po pčeli i prisustvu varoe (vidi [Dogovor](#dogovor)).
+Kombinacije koje se pojavljuju: polen + hlađenje (92), varoa + hlađenje (65),
+varoa + polen (1), polen + osa + hlađenje (1). Varoa i osa se nikad ne pojavljuju zajedno.
 
-## Laboratorijski dataset
+## Klase za klasifikator
 
-Izvor: Roboflow export *"varroa – v1"* (22.04.2025.), format **YOLO v5**.
+| Klasa | Pravilo | Slika |
+|---|---|---|
+| `varoa` | `varroa = true` | 1266 |
+| `bez_varoe` | `varroa = false` i `wasps = false` | 5264 |
+| *izbačeno* | `wasps = true` (ose nisu pčele) | 950 |
+| *izbačeno* | tijelo pčele zauzima < 20% slike (pčela nije snimljena odozgo) | 10 |
 
-```
-varoa_dataset/
-├── data.yaml            klase: 0 = varoa, 1 = bee
-├── images/
-│   ├── train/
-│   └── val/
-└── labels/
-    ├── train/           jedan .txt po slici
-    └── val/
-```
+Pčele sa polenom i pčele koje hlade košnicu su u `bez_varoe`, jer su to zdrave pčele.
+Pčela sa varoom i polenom (ili hlađenjem) je u `varoa`.
 
-**Anotacije** – jedna linija po objektu, koordinate normalizovane na [0, 1]:
-```
-<klasa> <x_centar> <y_centar> <širina> <visina>
-0 0.547 0.312 0.193 0.083     ← varoa (~29×25 px)
-1 0.500 0.502 1.000 0.740     ← cijela pčela (~150×222 px)
-```
 
-| Grupa | Prefiks | Broj slika | Pozadina | Pčele | Koristi se |
-|---|---|---|---|---|---|
-| V1 | `V1_` | ~700 train + ~700 val | zelena | tamnije | ✅ da |
-| V2 | `V2_` | ~3500 | siva | zlatne / svijetle | ❌ rezerva |
+### Nepogodne slike
 
-- Ukupno u exportu: 5144 slika
-- Rezolucija V1: **150×300 px**
-- **Augmentacija nije rađena** – sufiks `.rf.<hash>` je samo ime fajla, ne kopija
-- **Sve pčele imaju varou** – zdravih pčela u laboratorijskom skupu nema
-- Orijentacija: pomiješano (glava gore / glava dolje)
-- Test skup u exportu ne postoji
+Slika se izbacuje ako maska tijela (`varoa.klasicno.tijelo.maska_tijela`) zauzima manje od
+20% slike (`kvalitet.min_udio_tijela` u `configs/klasicno.yaml`). Pravilo je u pripremi skupa,
+prije podjele, pa važi jednako za sve dijelove i na svakom računaru.
 
-**Zašto ne V2:** zlatne pčele se po boji jako razlikuju od pčela iz košnice. Pošto su svi
-negativni primjeri iz košnice (tamne pčele), mreža bi naučila *"zlatna pčela = varoa"*
-umjesto same grinje. V2 ostaje rezerva i za eventualni shortcut test.
+- Na svih 6540 slika: 10 takvih, **sve `bez_varoe`**. Nijedna slika sa varoom nije izbačena.
+- 99% slika ima tijelo na bar 28% slike (medijan 36%), pa je prag daleko od normalnih slika.
+- Pregledom: sklupčana pčela snimljena sprijeda (4 slike) i pčela na leđima (6 slika). U obje
+  grupe su skoro identične slike iz uzastopnih kadrova.
+- Spisak: `<putanje.dataset>/nepogodne.csv` (van repoa, sadrži imena slika).
+- Isto pravilo kasnije koristi interfejs: "slika nije pogodna za procjenu".
 
-## Slike iz košnice
+## Podjela
 
-Fiksna kamera, **3 slike u sekundi**. Ime fajla sadrži kameru, datum i vrijeme:
-```
-slika_<kamera>_<YYYY-MM-DD>_<HH-MM-SS-mmm>.jpg
-slika_C_2026-08-01_07-31-38-906.jpg
-```
+`python -m varoa.podaci.priprema`, 70 / 15 / 15, stratifikovano po klasi, `seed = 42`:
 
-Obrađena 4 dana, po ~600 uzastopnih slika (~3,3 min snimka):
+| Dio | bez_varoe | varoa | Ukupno |
+|---|---|---|---|
+| train | 3685 | 886 | 4571 |
+| val | 790 | 190 | 980 |
+| test | 789 | 190 | 979 |
+| **Ukupno** | **5264** | **1266** | **6530** |
 
-| Dan | Kamera | Praznih slika | Izreza pčela | Tragova (pčela) | Oštrina (medijan) |
-|---|---|---|---|---|---|
-| 2026-07-28 | C | 271 | 487 | 245 | 1040 |
-| 2026-08-01 | C | 109 | 964 | 356 | 1415 |
-| 2026-08-12 | C | 127 | 907 | 185 | 1125 |
-| 2026-08-31 | A ⚠️ | 86 | 923 | 261 | 536 |
+- Isti `seed` daje istu podjelu na svakom računaru. Spisak (ime slike, klasa, dio) je u
+  `<putanje.dataset>/podjela.csv`.
+- Ako neka slika iz `data.json` nedostaje u `images_300/`, skripta je preskače i javi koliko ih je.
 
-- Dužina pčele stabilna na svim danima: **~500–530 px**
-- Kamera se ne pomjera → pozadina se dobija medijanom uzastopnih slika
-- Dobar (oštar, dobro okrenut) izrez jedne pčele traje kratko, ~2–3 s
-- Iz 2400 slika: **~390 različitih pčela** sa bar jednim dobrim izrezom
-- ⚠️ Dan 08-31 ima prefiks `slika_A_` (ostali `slika_C_`) – vjerovatno druga kamera;
-  znatno mutniji od ostalih
+## Ulaz u mrežu
 
-**Problemi:** zamućenje od pokreta, spojene pčele (~10% detekcija), noge i krila,
-odsjaji, pčele koje dugo miruju, dijelovi pčela na rubu kadra.
+`varoa.podaci.transformacije`, redom:
 
-## Dogovor
+1. **Dopuna do kvadrata** sivom bojom `(128, 128, 128)`, sa slikom u sredini. Slika se ne
+   razvlači, pa varoa zadržava svoj oblik.
+2. **Promjena veličine** na 224 × 224 px.
+3. **Samo u treningu (augmentacija):** nasumično okretanje lijevo-desno i gore-dolje,
+   rotacija do ±15° (uglovi sivi), promjena svjetline i kontrasta do 20%.
+   Nijansa boje se ne mijenja, jer je crveno-smeđa boja važna osobina varoe.
+4. **Normalizacija** srednjom vrijednošću i standardnom devijacijom ImageNet-a, jer je mreža
+   pretrenirana na njemu.
 
-Potvrđeno 22.11.2026. (oba člana tima):
+Validacija, test, predikcija i interfejs koriste istu transformaciju, bez koraka 3.
 
-1. **Pozitivni primjeri:** samo V1 (~1400). V2 rezerva.
-2. **Negativni primjeri:** izrezi pčela iz košnice – samo dobri izrezi (oštri, sigurno
-   okrenuti), **jedan po pčeli** (tragu), ručno pregledani da nema vidljive varoe.
-3. **Zajednički format:** 224×224 px, tijelo 80% visine, glava gore, **siva pozadina**.
-4. **Podjela V1:** 70 / 15 / 15, u **blokovima uzastopnih brojeva** (moguće su
-   susjedne slike iz istog videa – ne smiju biti u različitim skupovima).
-5. **Podjela košnice:** po **danu** – train i val iz jednih dana, test iz drugog dana.
-6. **Test skup:** V1 test dio + ručno označene pčele iz košnice sa testnog dana,
-   **uključujući pčele sa varoom iz košnice**. Bez njih test mjeri razliku
-   laboratorija/košnica, a ne varou.
-7. **Omjer klasa u treningu:** ~1 : 1.
+Težine klasa za funkciju gubitka (`tezine_klasa`, train dio): bez_varoe 0,62, varoa 2,58.
 
-## Ručno označavanje (košnica)
+## Razlike između klasa osim varoe
 
-Klase za pčele iz košnice:
+Analiza: `notebooks/48_analiza_slika.ipynb`, brojevi u `results/analiza_slika*.csv` (#48).
 
-| Klasa | Značenje |
-|---|---|
-| `bez_varoe` | varoa nije vidljiva (ne znači da pčela nije zaražena – grinja može biti s donje strane) |
-| `varoa` | varoa jasno vidljiva |
-| `ne_moze_se_procijeniti` | mutno, okrenuto, djelimično van kadra |
+- Sve slike su **150 × 300 px**. U `images_300/` je 7507 slika, a u `data.json` 7490;
+  17 slika nema oznaku i ne koristi se.
+- Svjetlina je ista u obje klase; kontrast je kod varoe veći za 2 %.
+- **Pozadina** je kod slika sa varoom malo zelenija i plavlja (d ≈ 0,3). Sama boja pozadine
+  razdvaja klase sa AUC 0,61 (0,59–0,62), i kad se mjeri samo sa bočnih rubova.
+  Nakon `normalizuj()` (#64) pozadina mjerena sa bočnih rubova više ne razlikuje klase
+  (AUC 0,51), ali svjetlina dobija novu razliku u suprotnom smjeru (AUC 0,40, d ≈ −0,33),
+  vjerovatno zbog CLAHE-a, koji svjetlinu prilagođava sadržaju slike.
+- Pčele sa polenom (skoro sve u `bez_varoe`) imaju više žuto-narandžaste nijanse, pa mreža
+  može naučiti "polen → nema varoe". Polen ipak objašnjava samo dio razlike: i bez njih
+  `bez_varoe` ima više žute od varoe.
 
-## Pravila za zaštićene podatke
+## Skoro iste slike
 
-- Slike, izrezi pčela, predikcije i istrenirani modeli **nikad** ne ulaze u repozitorij.
+Analiza: `notebooks/49_skoro_iste_slike.ipynb`, brojevi u `results/skoro_iste_slike*.csv` (#49).
+
+- Skoro istih slika (uzastopni kadrovi iste pčele) ima mnogo. Mjera: korelacija slika smanjenih
+  na 32 × 64 u boji; na korelaciji 0,94 je oko 9 od 10 parova skoro ista slika, iznad još više.
+- **Curenje u sadašnjoj podjeli (približna donja granica, korelacija ≥ 0,94):** 62 test slike (6,3 %)
+  i 89 val slika (9,1 %) imaju skoro istu sliku u train dijelu. Stvarno curenje je gotovo sigurno veće.
+- Prag ispod kojeg skoro istih slika više nema nije pronađen (hash, korelacija bez pomaka i sa
+  pomakom, sa oduzetom prosječnom slikom, sa balansom pozadine, samo tijelo pčele).
+
+## Poznati problemi
+
+- **Neuravnotežene klase**, otprilike 1 : 4 (varoa : bez varoe). Rješava se u treningu
+  (težine klasa ili balansirano uzorkovanje), a ne brisanjem slika. Accuracy sama po sebi
+  zavarava: model koji uvijek kaže "bez varoe" ima ~81%. Zato se prate precision, recall i F1
+  za klasu `varoa`.
+- **Moguće ista pčela na više slika.** Slike su vjerovatno izrezane iz videa, pa ista pčela
+  može biti na nekoliko uzastopnih slika. Imena su nasumična, pa se to ne može vidjeti iz
+  imena. Ako takve slike završe i u train i u test dijelu, rezultat na testu je bolji nego
+  što stvarno jeste.
+  Potvrđeno u #49: oko 6 % test slika (približna donja granica) ima skoro istu sliku u train dijelu.
+
+## Pravila za podatke
+
+- Slike, predikcije i istrenirani modeli **nikad** ne ulaze u repozitorij.
 - U issue, PR i komentare se **ne stavljaju** slike pčela.
 - U repozitorij smiju samo **brojevi** (`.csv` u `results/`) i vlastiti dijagrami (`docs/slike/`).
-- Lokalne putanje se podešavaju u `src/matlab/config_lokalno.m` (vidi README).
+- Lokalne putanje se podešavaju u `config_lokalno.yaml` (vidi README).
 
 ## Otvorena pitanja
 
-- [ ] Je li dan 2026-08-31 snimljen kamerom A? Ako jeste – test je i na kameri koju model nije vidio.
-- [ ] Jesu li V1 slike kadrovi iz videa (skoro iste susjedne slike)? Provjeriti na par blokova.
-- [ ] Koliko pčela sa varoom ima u slikama iz košnice?
+- [x] Koja je rezolucija slika i je li ista za sve? Rezolucija je 150 × 300 px i ista je za sve (#48).
+- [x] Ima li skoro istih slika (ista pčela iz uzastopnih kadrova)? Da, mnogo; oko 6 % test slika
+  (približna donja granica) ima skoro istu sliku u train dijelu (#49). Grupisanje prije podjele: novi issue.

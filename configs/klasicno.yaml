@@ -1,0 +1,20 @@
+# Parametri klasične obrade slike. Ovaj fajl IDE u git.
+
+normalizacija:
+  referenca_pozadine: [136, 220, 184]   # medijan boje pozadine na ~300 slika iz traina
+  sirina_ruba: 5                        # px sa svake strane slike koji se uzimaju kao pozadina
+  min_faktor: 0.7                       # granice korekcije boje
+  max_faktor: 1.4
+  clahe_clip: 2.0                       # koliko se kontrast smije pojacati
+  clahe_mreza: 8                        # slika se dijeli na mrezu od 8x8 blokova, svaki se blok kontrastira posebno
+  filter: bilateral
+  filter_velicina: 5
+
+maska_tijela:
+  otvaranje: 3
+  zatvaranje: 15
+  uklanjanje_nogu: 21
+  min_udio_dijela: 0.2
+
+kvalitet:
+  min_udio_tijela: 0.2

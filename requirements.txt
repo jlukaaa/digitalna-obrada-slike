@@ -1,0 +1,26 @@
+# Osnovno okruženje projekta (Python 3.10+)
+# Instalacija:  pip install -r requirements.txt
+#
+# PyTorch (torch, torchvision) se instalira POSEBNO, prije ovoga,
+# jer komanda zavisi od toga ima li računar NVIDIA grafičku kartu (vidi README).
+
+numpy
+pillow
+opencv-python
+pandas
+matplotlib
+scikit-learn
+pyyaml
+tqdm
+
+# Testovi i provjera koda
+pytest
+ruff
+
+# Eksperimenti
+jupyter
+nbstripout
+
+# Paket projekta (src/varoa) – instalira se u "editable" modu,
+# pa izmjene u kodu odmah važe bez ponovne instalacije
+-e .
