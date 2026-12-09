@@ -33,3 +33,23 @@ def metrike(oznake, vjerovatnoce, prag: float = 0.5) -> dict:
         "tp": tp, "fp": fp, "fn": fn, "tn": tn,
         "preciznost": preciznost, "odziv": odziv, "f05": f05,
     }
+
+def izaberi_prag(oznake, vjerovatnoce, min_preciznost: float = 0.95) -> dict | None:
+    """Prag sa najvećim odzivom uz preciznost >= min_preciznost.
+
+    Kad više pragova daje isti najveći odziv, uzima se najviši (veća rezerva protiv lažnih uzbuna).
+
+    Ulaz:
+        oznake: prave oznake (0/1).
+        vjerovatnoce: vjerovatnoća za varou za svaku sliku.
+        min_preciznost: tražena preciznost (kod nas 0,95).
+    Izlaz:
+        rječnik iz metrike() za izabrani prag, ili None ako nijedan prag ne postiže uslov.
+    """
+    najbolji = None
+    for prag in sorted(set(vjerovatnoce)):              # svaka vjerovatnoća je mogući prag
+        m = metrike(oznake, vjerovatnoce, prag)
+        if m["preciznost"] >= min_preciznost:
+            if najbolji is None or m["odziv"] >= najbolji["odziv"]:
+                najbolji = m
+    return najbolji
