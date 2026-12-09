@@ -50,9 +50,11 @@ digitalna-obrada-slike/
 ├── src/varoa/                  paket projekta
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
-│   ├── klasicno/               ✅ normalizacija  🛠 maska tijela, boja, oblik
-│   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje
-│   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)│   ├── evaluacija.py           🛠 metrike i matrica konfuzije
+│   ├── klasicno/               ✅ normalizacija, maska tijela  🛠 boja, oblik
+│   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje, Grad-CAM
+│   ├── metrike.py              ✅ preciznost, odziv, F0.5 – iste za sve metode
+│   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)
+│   ├── evaluacija.py           🛠 metrike i matrica konfuzije
 │   ├── fuzija.py               🛠 spajanje klasične grane i CNN-a
 │   └── predikcija.py           🛠 predvidi(slika) → rezultat
 ├── app/                        🛠 interfejs
@@ -149,14 +151,21 @@ python -m varoa.podaci.priprema              # nova podjela: --prepisi, drugi se
 
 Ispiše broj slika po dijelu i klasi. Isti `seed` daje istu podjelu na svakom računaru.
 
-### Trening, evaluacija, predikcija
+### Trening
+
+```bash
+python -m varoa.trening                      # postavke u configs/trening.yaml
+```
+
+ResNet18 (transfer learning), 20 epoha; na RTX 5060 oko 10 minuta. Poslije svake epohe
+provjera na val dijelu; snima se model sa najboljim val F0.5 u `putanje.modeli`, a tok
+treninga (gubitak, preciznost, odziv, F0.5 po epohama) u `results/trening_<datum>.csv`.
+
+### Evaluacija i predikcija
 
 🛠 *U izradi.* Planirane komande:
 
 ```bash
-# trening (hiperparametri u configs/trening.yaml)
-python -m varoa.trening --config configs/trening.yaml
-
 # evaluacija na test skupu, metrike u results/*.csv
 python -m varoa.evaluacija --model "<putanja do modela>"
 
@@ -184,9 +193,9 @@ Napredak se prati na [Projects tabli](https://github.com/users/jlukaaa/projects)
 |---|---|---|
 | `v0.1` | Priprema projekta i analiza podataka | ✅ |
 | `v0.2` | Izdvajanje pčela sa slika iz košnice | ✅ |
-| `v0.3` | Predobrada dataseta | u toku |
+| `v0.3` | Predobrada dataseta | ✅ |
 | `v0.4` | Kandidati po boji i obliku | u toku |
-| `v0.5` | CNN i fuzija | |
+| `v0.5` | CNN i fuzija | u toku |
 | `v0.6` | Interfejs | |
 | `v1.0` | Izvještaj i predaja | |
 
