@@ -1,0 +1,169 @@
+"""Boja varoe i polena u HSV prostoru (#51).
+
+HSV je kao u OpenCV-u (``cv2.COLOR_RGB2HSV``), isto kao u ``normalizuj`` i kasnije u ``cv2.inRange``:
+
+- H (nijansa): 0–179, ugao na krugu boja podijeljen sa 2 (crvena 0, žuta 30, zelena 60, plava 120);
+- S (zasićenost) i V (svjetlina): 0–255.
+
+H je krug: 179 i 0 su susjedi (obje su crvena). Zato se opseg i srednja nijansa računaju
+kružno, a opseg nijanse može "preći preko nule", npr. H 170–8.
+
+Oznaka je pravougaonik ``(x, y, sirina, visina)`` u pikselima slike. U histogram ulaze samo
+pikseli elipse upisane u pravougaonik, jer su grinja i grudvica polena ovalne, a uglovi
+pravougaonika uhvate i tijelo pčele oko njih.
+"""
+
+from __future__ import annotations
+
+import cv2
+import numpy as np
+
+H_NIVOA = 180       # OpenCV H: 0–179
+SV_NIVOA = 256      # S i V: 0–255
+KANALI = ("h", "s", "v")
+
+
+def u_hsv(slika: np.ndarray) -> np.ndarray:
+    """RGB uint8 → HSV uint8 (OpenCV skala), istog oblika."""
+    return cv2.cvtColor(slika, cv2.COLOR_RGB2HSV)
+
+
+def maska_elipse(oblik: tuple[int, int], okvir) -> np.ndarray:
+    """Elipsa upisana u pravougaonik.
+
+    Ulaz:
+        oblik: (visina, širina) slike.
+        okvir: (x, y, sirina, visina) u pikselima.
+    Izlaz:
+        bool maska oblika ``oblik``; True = piksel čiji je centar unutar elipse.
+    """
+    x, y, s, v = (float(a) for a in okvir)
+    if s <= 0 or v <= 0:
+        return np.zeros(oblik, dtype=bool)
+    redovi, kolone = np.mgrid[0:oblik[0], 0:oblik[1]]
+    cx, cy = x + s / 2, y + v / 2                     # centar pravougaonika
+    dx = (kolone + 0.5 - cx) / (s / 2)                # +0.5: centar piksela
+    dy = (redovi + 0.5 - cy) / (v / 2)
+    return dx ** 2 + dy ** 2 <= 1
+
+
+def maska_okvira(oblik: tuple[int, int], okviri) -> np.ndarray:
+    """Unija cijelih pravougaonika (bool), npr. da se oznake isključe iz "ostatka pčele"."""
+    maska = np.zeros(oblik, dtype=bool)
+    for x, y, s, v in okviri:
+        x, y, s, v = int(x), int(y), int(s), int(v)
+        maska[max(y, 0):max(y + v, 0), max(x, 0):max(x + s, 0)] = True
+    return maska
+
+
+def histogrami(pikseli: np.ndarray) -> dict[str, np.ndarray]:
+    """Broj piksela po vrijednosti za svaki kanal.
+
+    Ulaz:
+        pikseli: HSV, oblik (n, 3), uint8.
+    Izlaz:
+        {"h": 180 brojeva, "s": 256, "v": 256}.
+    """
+    pikseli = np.asarray(pikseli).reshape(-1, 3)
+    return {
+        "h": np.bincount(pikseli[:, 0], minlength=H_NIVOA)[:H_NIVOA],
+        "s": np.bincount(pikseli[:, 1], minlength=SV_NIVOA),
+        "v": np.bincount(pikseli[:, 2], minlength=SV_NIVOA),
+    }
+
+
+def rez_kruga(h: np.ndarray) -> int:
+    """Gdje "presjeći" krug nijansi da nijedna grupa piksela ne bude rascijepljena.
+
+    Krug se siječe na početku najduže praznine (nijanse kojih nema). Ako praznine nema,
+    siječe se na najrjeđoj nijansi (histogram izglađen prozorom od 5 vrijednosti).
+
+    Ulaz:
+        h: nijanse 0–179.
+    Izlaz:
+        vrijednost ``c``: nakon ``(h - c) % 180`` sve nijanse grupe su jedna do druge.
+    """
+    broj = np.bincount(np.asarray(h, dtype=np.int64).ravel(), minlength=H_NIVOA)[:H_NIVOA]
+    if broj.sum() == 0:
+        return 0
+    prazno = broj == 0
+    if prazno.any():
+        # najduži niz praznih nijansi na krugu: krug se "odmota" dva puta zaredom
+        dupli = np.concatenate([prazno, prazno])
+        najduzi, pocetak, tekuci = 0, 0, 0
+        for i, p in enumerate(dupli):
+            tekuci = tekuci + 1 if p else 0
+            if tekuci > najduzi:
+                najduzi, pocetak = tekuci, i - tekuci + 1
+        najduzi = min(najduzi, H_NIVOA)
+        return int((pocetak + najduzi // 2) % H_NIVOA)  # sredina praznine
+    izgladjen = sum(np.roll(broj, k) for k in range(-2, 3))
+    return int(np.argmin(izgladjen))
+
+
+def opseg(pikseli: np.ndarray, donji: float = 5, gornji: float = 95) -> dict[str, tuple[int, int]]:
+    """Opseg vrijednosti po kanalu: od ``donji`` do ``gornji`` percentila.
+
+    Za H se percentili računaju kružno, pa opseg može preći preko nule (tada je donja
+    granica veća od gornje, npr. (172, 6) znači 172–179 i 0–6).
+
+    Ulaz:
+        pikseli: HSV, oblik (n, 3).
+        donji, gornji: percentili (npr. 5 i 95: odbaci se po 5% piksela sa svake strane).
+    Izlaz:
+        {"h": (od, do), "s": (od, do), "v": (od, do)}, granice uključene.
+    """
+    pikseli = np.asarray(pikseli).reshape(-1, 3).astype(np.int64)
+    if len(pikseli) == 0:
+        raise ValueError("Nema piksela za opseg.")
+    c = rez_kruga(pikseli[:, 0])
+    h = (pikseli[:, 0] - c) % H_NIVOA
+    rezultat = {"h": (int((np.percentile(h, donji, method="lower") + c) % H_NIVOA),
+                      int((np.percentile(h, gornji, method="higher") + c) % H_NIVOA))}
+    for i, kanal in ((1, "s"), (2, "v")):
+        rezultat[kanal] = (int(np.percentile(pikseli[:, i], donji, method="lower")),
+                           int(np.percentile(pikseli[:, i], gornji, method="higher")))
+    return rezultat
+
+
+def u_opsegu_kanala(vrijednosti: np.ndarray, granice: tuple[int, int], kruzno: bool = False) -> np.ndarray:
+    """Da li je svaka vrijednost unutar ``granice`` (uključene). Za H (``kruzno``) opseg može preći preko 0."""
+    v = np.asarray(vrijednosti)
+    od, do = granice
+    if kruzno and od > do:
+        return (v >= od) | (v <= do)
+    return (v >= od) & (v <= do)
+
+
+def u_opsegu(pikseli: np.ndarray, opseg_boje: dict) -> dict[str, np.ndarray]:
+    """Za svaki piksel: da li je u opsegu po H, S, V i po sva tri ("sve").
+
+    Ulaz:
+        pikseli: HSV, oblik (n, 3).
+        opseg_boje: iz ``opseg``.
+    Izlaz:
+        {"h", "s", "v", "sve"}: bool nizovi dužine n.
+    """
+    pikseli = np.asarray(pikseli).reshape(-1, 3)
+    rezultat = {k: u_opsegu_kanala(pikseli[:, i], opseg_boje[k], kruzno=(k == "h"))
+                for i, k in enumerate(KANALI)}
+    rezultat["sve"] = rezultat["h"] & rezultat["s"] & rezultat["v"]
+    return rezultat
+
+
+def medijan_boje(pikseli: np.ndarray) -> tuple[int, int, int]:
+    """Tipična boja grupe piksela: medijan H (kružno), S i V.
+
+    Ulaz:
+        pikseli: HSV, oblik (n, 3).
+    Izlaz:
+        (h, s, v).
+    """
+    pikseli = np.asarray(pikseli).reshape(-1, 3).astype(np.int64)
+    if len(pikseli) == 0:
+        raise ValueError("Nema piksela.")
+    c = rez_kruga(pikseli[:, 0])
+    h = (pikseli[:, 0] - c) % H_NIVOA
+    return (int((np.median(h) + c) % H_NIVOA),
+            int(np.median(pikseli[:, 1])),
+            int(np.median(pikseli[:, 2])))

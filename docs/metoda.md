@@ -149,3 +149,60 @@ Prvi model (prije grupisanja sličnih slika) je na val dijelu postigao P = R = 1
 (190/190 varoa, 0 lažnih uzbuna); izabran je prag 0,85. Rezultat je vjerovatno
 precijenjen zbog sličnih slika u trening i val dijelu, pa se konačni brojevi
 navode tek nakon grupisanja i ponovnog treninga.
+
+## 5. Boja varoe
+
+Istraživanje #51: `notebooks/51_boja_varoe.ipynb`, funkcije u `varoa.klasicno.boja`, rezultati
+u `results/oznake_boje.csv` i `results/boja_varoe_*.csv`.
+
+### Postupak
+
+- Na 30 slika varoe i 30 slika polena iz **train** dijela (nasumično, `seed = 42`) ručno je
+  označen pravougaonik oko svake grinje i grudvice polena (`python -m varoa.klasicno.oznacavanje`).
+  Ukupno 30 grinja i 58 grudvica; preskočena je jedna slika polena na kojoj se polen ne vidi.
+- Mjere se pikseli **elipse upisane u pravougaonik**, na **normalizovanoj** slici. "Ostatak pčele"
+  je maska tijela bez označenih pravougaonika, na istih 60 slika.
+- HSV u OpenCV skali: H 0–179 (ugao / 2), S i V 0–255.
+- Početni opseg varoe: 5. do 95. percentil piksela varoe, posebno za H, S i V.
+
+### Rezultat
+
+Početni opseg varoe: **H 138–173, S 50–120, V 66–198**. Nijansa je crveno-ljubičasta
+(276–346° na krugu boja) i ne prelazi preko 0, pa je dovoljan jedan `cv2.inRange`.
+
+Udio piksela u opsegu:
+
+| | H | S | V | sva tri |
+|---|---|---|---|---|
+| varoa | 91% | 91% | 90% | **78%** |
+| polen | 14% | 67% | 94% | **6%** |
+| ostatak pčele | 27% | 54% | 78% | **10%** |
+
+- **Nijansa H razdvaja.** Polen je uglavnom žut i narandžast (57% piksela ima H 0–30), a varoa
+  skoro sva ima H 125–179 (99%). S i V se jako preklapaju: polen je u opsegu V varoe skoro sav (94%).
+- **Po grudvicama:** tipična boja (medijan) svih 30 grinja je u opsegu, a od 58 grudvica polena
+  samo 3. Te 3 su crvenkasti polen na gornjem rubu opsega nijanse (H oko 170–173). Kod bar
+  polovine grudvica nijedan piksel ne prolazi opseg.
+- **Ostatak pčele prolazi više nego polen.** Na jednoj slici oko 1500 piksela tijela upada u
+  opseg, a jedna grinja ima oko 330 piksela u opsegu. Tijelo ima tamne crvenkaste dijelove
+  (H 125–179 ima 45% piksela tijela).
+- **Oblik:** grinja je skoro okrugla (pravougaonik prosječno 24 × 22 px), a grudvica polena
+  izdužena (25 × 41 px).
+
+### Zaključak
+
+- Varoa i polen se **većinom razdvajaju bojom**, i to nijansom H. Preklapanje postoji samo kod
+  crvenkastog polena (3 od 58 grudvica).
+- **Sama boja nije dovoljna**: na tijelu pčele u opseg upada nekoliko puta više piksela nego
+  na grinji. Potreban je i **oblik** (veličina i okruglost mrlje), koji može odbaciti i izduženi
+  crvenkasti polen.
+- Opseg je samo početni. Izmjeren je na istim pikselima iz kojih je izračunat, pa je 78% gornja
+  procjena. Konačni prag bira se na val dijelu, zajedno sa oblikom, za preciznost ≥ 95%.
+
+### Ograničenja
+
+- 30 grinja i 58 grudvica iz jednog dataseta, sa istom zelenom podlogom; drugačiji polen
+  (npr. tamnocrveni) bi mogao više ličiti na varou.
+- Pravougaonike je označavala jedna osoba; elipsa ublažava, ali ne uklanja ostatke tijela uz rub grinje.
+- Nije provjereno da li pikseli tijela u opsegu čine kompaktne mrlje (opasne) ili su raštrkani
+  (otvaranje ih uklanja). To je prvi korak issuea za kandidate po boji i obliku.
