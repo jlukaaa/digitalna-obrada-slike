@@ -47,6 +47,7 @@ from varoa.podaci.dataset import DIJELOVI, KLASE
 
 UDJELI = (0.70, 0.15, 0.15)     # train, val, test
 SEED = 42
+MAX_GRUPA = 20
 FOLDER_SLIKA = "images_300"
 FAJL_OZNAKA = "data.json"
 FAJL_PODJELE = "podjela.csv"
@@ -177,6 +178,63 @@ def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False,
     print(f"Izbačeno (ose): {izbaceno}")
     return Counter((dio, klasa) for _, klasa, dio in redovi)
 
+def podijeli_po_grupama(imena: list[str], klase: list[str], grupe, udjeli=UDJELI, seed: int = SEED,
+                        max_grupa: int = MAX_GRUPA, fiksno_train=frozenset()) -> list[tuple[str, str, str]]:
+    """Stratifikovana podjela u kojoj cijela grupa skoro istih slika ide u isti dio (#76).
+
+    - Grupa sa više od ``max_grupa`` slika, ili sa slikom iz ``fiksno_train``, ide u train.
+    - Ostale grupe se, posebno za svaku klasu, nasumično poredaju (``seed``) i pune train,
+      pa val, pa test, dok svaki dio ne dobije svoj udio slika te klase.
+    - Klasa grupe je klasa većine njenih slika; svaka slika zadržava svoju oznaku.
+
+    Ulaz:
+        imena, klase, grupe: istim redom (grupe iz ``grupe_iz_parova``).
+        fiksno_train: imena slika koje moraju u train (npr. označene u #51).
+    Izlaz:
+        lista ``(ime, klasa, dio)``, sortirana po imenu. Ne zavisi od redoslijeda ulaza.
+    """
+    if abs(sum(udjeli) - 1) > 1e-9:
+        raise ValueError(f"Udjeli moraju davati zbir 1, a daju {sum(udjeli)}.")
+
+    clanovi: dict[int, list[int]] = {}                       # grupa → indeksi njenih slika
+    for k in sorted(range(len(imena)), key=lambda k: imena[k]):
+        clanovi.setdefault(int(grupe[k]), []).append(k)
+
+    def klasa_grupe(ks: list[int]) -> str:
+        return Counter(klase[k] for k in ks).most_common(1)[0][0]
+
+    rng = random.Random(seed)
+    dio_grupe: dict[int, str] = {}
+    for klasa in sorted(set(klase)):
+        grupe_klase = sorted((g for g, ks in clanovi.items() if klasa_grupe(ks) == klasa),
+                             key=lambda g: imena[clanovi[g][0]])      # stabilan redoslijed prije miješanja
+        ukupno = sum(len(clanovi[g]) for g in grupe_klase)
+        cilj_train = round(udjeli[0] * ukupno)
+        cilj_val = round(udjeli[1] * ukupno)
+
+        u_train, u_val, slobodne = 0, 0, []
+        for g in grupe_klase:
+            ks = clanovi[g]
+            if len(ks) > max_grupa or any(imena[k] in fiksno_train for k in ks):
+                dio_grupe[g] = "train"
+                u_train += len(ks)
+            else:
+                slobodne.append(g)
+
+        rng.shuffle(slobodne)
+        for g in slobodne:
+            n = len(clanovi[g])
+            if u_train < cilj_train:
+                dio_grupe[g] = "train"
+                u_train += n
+            elif u_val < cilj_val:
+                dio_grupe[g] = "val"
+                u_val += n
+            else:
+                dio_grupe[g] = "test"
+
+
+    return sorted((imena[k], klase[k], dio_grupe[g]) for g, ks in clanovi.items() for k in ks)
 
 def ispisi_tabelu(brojevi: Counter) -> None:
     print(f"\n{'dio':<6}" + "".join(f"{k:>11}" for k in KLASE) + f"{'ukupno':>9}")
