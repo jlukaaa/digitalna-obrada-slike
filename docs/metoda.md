@@ -109,3 +109,30 @@ sumnjivo velika (> 70%) 0. Tijelo tipično zauzima 36% slike (medijan; raspon 6�
 - Slike na kojima pčela nije snimljena odozgo (sklupčana pčela, samo dio pčele) daju malu masku
   (na 306 slika jedna, 6% slike). Maska tu nije pogrešna, ali takva slika nije pogodna za
   procjenu; pravilo za njihovo isključivanje je poseban issue.
+
+## 3. CNN: gdje mreža gleda (Grad-CAM)
+
+`varoa.model.gradcam`, eksperiment u `notebooks/<broj>_gradcam.ipynb`, brojevi u
+`results/gradcam_prekrivanje.csv`.
+
+CNN (ResNet18) na val dijelu ima skoro savršen rezultat, pa je provjereno da li stvarno gleda
+grinju ili koristi prečice (boja pčele, polen, pozadina).
+
+**Grad-CAM:** 512 mapa osobina poslije zadnjeg konvolucionog bloka (7 × 7) sabere se, svaka sa
+težinom iz gradijenta za klasu varoa; mapa se uveća na veličinu slike i oboji preko nje.
+
+- Na pčelama sa varoom mapa je topla na grinji, i kad je na grudima i kad je na zatku.
+- Na pčelama bez varoe mapa je hladna (p(varoa) 0,00–0,02).
+
+**Test prekrivanja** (sivi krug, radijus 25 px), na svih 190 val slika sa varoom:
+
+| Prekriveno | prosječno p(varoa) | odluka promijenjena u "bez varoe" |
+|---|---|---|
+| ništa | 0,999 | – |
+| najtoplije mjesto mape | 0,024 | 187 od 190 |
+| drugo mjesto na tijelu (kontrola) | 0,997 | 0 od 190 |
+
+Preostale 3 slike imaju po dvije grinje: prekrivena je jedna, a mreža je prepoznala drugu.
+**Mreža dakle odlučuje na osnovu grinje**, a ne boje pčele, polena ili pozadine.
+
+Ograničenje: mapa je gruba (7 × 7, jedno polje ≈ 32 × 32 px), pa pokazuje dio pčele, a ne tačnu ivicu grinje.
