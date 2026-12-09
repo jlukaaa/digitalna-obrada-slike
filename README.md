@@ -54,9 +54,9 @@ digitalna-obrada-slike/
 │   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje, Grad-CAM
 │   ├── metrike.py              ✅ preciznost, odziv, F0.5 – iste za sve metode
 │   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)
-│   ├── evaluacija.py           🛠 metrike i matrica konfuzije
+│   ├── evaluacija.py           ✅ izbor praga na val dijelu, metrike na val i test
 │   ├── fuzija.py               🛠 spajanje klasične grane i CNN-a
-│   └── predikcija.py           🛠 predvidi(slika) → rezultat
+│   └── predikcija.py           ✅ predvidi(slika, model, meta) → klasa, vjerovatnoća
 ├── app/                        🛠 interfejs
 ├── configs/                    ✅ trening.yaml, klasicno.yaml
 ├── notebooks/                  ✅ eksperimenti (bez izlaza, vidi notebooks/README.md)
@@ -163,15 +163,19 @@ treninga (gubitak, preciznost, odziv, F0.5 po epohama) u `results/trening_<datum
 
 ### Evaluacija i predikcija
 
-🛠 *U izradi.* Planirane komande:
-
 ```bash
-# evaluacija na test skupu, metrike u results/*.csv
-python -m varoa.evaluacija --model "<putanja do modela>"
+# izbor praga na val dijelu (preciznost za varou >= 95 %) i metrike na val
+python -m varoa.evaluacija --model <putanja do .pt>
 
-# predikcija za jednu sliku
-python -m varoa.predikcija "<slika.jpg>"
+# test dio – SAMO JEDNOM, na kraju, sa konačnim modelom
+python -m varoa.evaluacija --model <putanja do .pt> --test
+
+# klasifikacija pojedinačnih slika (prag se čita iz modela)
+python -m varoa.predikcija --model <putanja do .pt> slika1.png slika2.png
 ```
+
+Evaluacija upisuje izabrani prag u metapodatke modela (isti `.pt` fajl; težine se ne
+mijenjaju), a rezultate zapisuje u `results/cnn_metrike_val.csv` (odnosno `cnn_metrike_test.csv`).
 
 ## Testovi i provjera koda
 

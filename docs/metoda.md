@@ -136,3 +136,16 @@ Preostale 3 slike imaju po dvije grinje: prekrivena je jedna, a mreža je prepoz
 **Mreža dakle odlučuje na osnovu grinje**, a ne boje pčele, polena ili pozadine.
 
 Ograničenje: mapa je gruba (7 × 7, jedno polje ≈ 32 × 32 px), pa pokazuje dio pčele, a ne tačnu ivicu grinje.
+
+## 4. Izbor praga odlučivanja
+
+Prioritet sistema je izbjegavanje lažnih uzbuna. Zato se prag ne fiksira na 0,5,
+nego se bira na validacionom dijelu: među svim pragovima kod kojih je preciznost
+za klasu varoa ≥ 95 % uzima se onaj sa najvećim odzivom, a kod izjednačenja viši
+prag. Izabrani prag se upisuje u model i koristi u predikciji i interfejsu.
+Test dio se ocjenjuje samo jednom, na kraju, sa pragom izabranim na val dijelu.
+
+Prvi model (prije grupisanja sličnih slika) je na val dijelu postigao P = R = 1,0
+(190/190 varoa, 0 lažnih uzbuna); izabran je prag 0,85. Rezultat je vjerovatno
+precijenjen zbog sličnih slika u trening i val dijelu, pa se konačni brojevi
+navode tek nakon grupisanja i ponovnog treninga.
