@@ -7,7 +7,7 @@ uzastopnih kadrova), čak i kad A i C nisu par. Cijela grupa ide u isti dio podj
 from __future__ import annotations
 
 import numpy as np
-
+import pandas as pd
 
 def grupe_iz_parova(n: int, parovi) -> np.ndarray:
     """Povezane komponente (union-find).
@@ -40,3 +40,25 @@ def grupe_iz_parova(n: int, parovi) -> np.ndarray:
             broj_grupe[r] = len(broj_grupe)
         grupa[k] = broj_grupe[r]
     return grupa
+
+def opis_grupa(grupa: np.ndarray, klase) -> dict:
+    """Brojevi o grupama, za izbor praga.
+
+    Ulaz:
+        grupa: iz ``grupe_iz_parova``.
+        klase: klasa svake slike, istim redom.
+    Izlaz:
+        grupa (ukupno), grupa_sa_vise_slika, slika_u_grupama (u grupama sa bar 2 slike),
+        najveca_grupa (broj slika), mjesovitih_grupa (grupe sa obje klase).
+    """
+    grupa = np.asarray(grupa)
+    velicine = pd.Series(np.asarray(klase)).groupby(grupa).size()
+    vise = velicine >= 2
+    broj_klasa = pd.Series(np.asarray(klase)).groupby(grupa).nunique()
+    return {
+        "grupa": len(velicine),
+        "grupa_sa_vise_slika": int(vise.sum()),
+        "slika_u_grupama": int(velicine[vise].sum()),
+        "najveca_grupa": int(velicine.max()),
+        "mjesovitih_grupa": int((broj_klasa > 1).sum()),
+    }
