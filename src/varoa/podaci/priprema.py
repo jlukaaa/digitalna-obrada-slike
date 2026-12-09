@@ -48,6 +48,7 @@ from varoa.podaci.dataset import DIJELOVI, KLASE
 UDJELI = (0.70, 0.15, 0.15)     # train, val, test
 SEED = 42
 MAX_GRUPA = 20
+PRAG_GRUPISANJA = 0.94
 FOLDER_SLIKA = "images_300"
 FAJL_OZNAKA = "data.json"
 FAJL_PODJELE = "podjela.csv"
@@ -107,7 +108,8 @@ def udio_tijela_slike(putanja: Path, postavke: dict) -> float:
 
 
 def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False,
-             postavke: dict | None = None) -> Counter:
+             postavke: dict | None = None, prag: float | None = PRAG_GRUPISANJA,
+             max_grupa: int = MAX_GRUPA, fiksno_train=frozenset()) -> Counter:
     """Napravi ``cilj/{train,val,test}/{klasa}/`` i ``cilj/podjela.csv``.
 
     Slike koje su u ``data.json``, a nema ih u ``images_300``, preskaču se uz upozorenje.
@@ -119,6 +121,9 @@ def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False,
         prepisi: obriši postojeću podjelu.
         postavke: cijeli ``configs/klasicno.yaml``; ako je zadan, izbacuju se slike sa
             premalom maskom tijela i zapisuju u ``nepogodne.csv``. ``None`` = bez provjere.
+        prag: korelacija za skoro iste slike; ``None`` = bez grupisanja.
+        max_grupa: veće grupe idu u train.
+        fiksno_train: imena slika koje moraju u train (#51).
     Izlaz:
         broj slika po ``(dio, klasa)``.
     """
@@ -151,7 +156,19 @@ def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False,
                     continue
             imena_po_klasi[klasa].append(ime)
 
-    redovi = podijeli(imena_po_klasi, seed=seed)
+    slike = sorted((ime, klasa) for klasa, spisak in imena_po_klasi.items() for ime in spisak)
+    imena = [ime for ime, _ in slike]
+    klase = [klasa for _, klasa in slike]
+
+    grupe, parovi = grupe_slika([izvor / FOLDER_SLIKA / ime for ime in imena], prag)
+    redovi = podijeli_po_grupama(imena, klase, grupe, seed=seed, max_grupa=max_grupa,
+                                 fiksno_train=fiksno_train)
+    curenje = parovi_izmedju_dijelova(parovi, [dio for _, _, dio in redovi])
+    if curenje:
+        raise RuntimeError(f"{curenje} parova skoro istih slika je u različitim dijelovima.")
+    if prag is not None:
+        from varoa.podaci.grupe import opis_grupa
+        print(f"Grupe (korelacija ≥ {prag}): {opis_grupa(grupe, klase)}")
 
     for d in DIJELOVI:
         for k in KLASE:
@@ -235,6 +252,34 @@ def podijeli_po_grupama(imena: list[str], klase: list[str], grupe, udjeli=UDJELI
 
 
     return sorted((imena[k], klase[k], dio_grupe[g]) for g, ks in clanovi.items() for k in ks)
+
+def grupe_slika(putanje: list[Path], prag: float = PRAG_GRUPISANJA):
+    """Grupe skoro istih slika: vektori → parovi sa korelacijom ≥ ``prag`` → povezane komponente.
+
+    Ulaz:
+        putanje: slike, redom.
+        prag: ``None`` = bez grupisanja (svaka slika je svoja grupa; za testove bez pravih slika).
+    Izlaz:
+        (grupa za svaku sliku, parovi ili ``None``).
+    """
+    import numpy as np
+
+    from varoa.podaci.duplikati import parovi_iznad_praga, vektori_slika
+    from varoa.podaci.grupe import grupe_iz_parova
+
+    if prag is None:
+        return np.arange(len(putanje)), None
+    parovi = parovi_iznad_praga(vektori_slika(putanje), prag)
+    return grupe_iz_parova(len(putanje), zip(parovi["i"], parovi["j"])), parovi
+
+def parovi_izmedju_dijelova(parovi, dijelovi: list[str]) -> int:
+        """Koliko parova skoro istih slika je u različitim dijelovima. Poslije podjele po grupama mora biti 0."""
+        import numpy as np
+
+        if parovi is None or len (parovi) == 0:
+            return 0
+        d = np.asarray(dijelovi)
+        return int((d[parovi["i"].to_numpy()] != d[parovi["j"].to_numpy()]).sum())
 
 def ispisi_tabelu(brojevi: Counter) -> None:
     print(f"\n{'dio':<6}" + "".join(f"{k:>11}" for k in KLASE) + f"{'ukupno':>9}")

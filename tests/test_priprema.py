@@ -65,7 +65,7 @@ def izvor(tmp_path):
 
 def test_pripremi(izvor, tmp_path):
     cilj = tmp_path / "dataset"
-    brojevi = pripremi(izvor, cilj)
+    brojevi = pripremi(izvor, cilj, prag=None)
 
     assert sum(brojevi.values()) == 40                       # bez osa i bez slike koja nedostaje
     assert brojevi[("train", "varoa")] == 14
@@ -80,10 +80,10 @@ def test_pripremi(izvor, tmp_path):
 
 def test_pripremi_ne_prepisuje_bez_dozvole(izvor, tmp_path):
     cilj = tmp_path / "dataset"
-    pripremi(izvor, cilj)
+    pripremi(izvor, cilj, prag=None)
     with pytest.raises(FileExistsError, match="--prepisi"):
-        pripremi(izvor, cilj)
-    pripremi(izvor, cilj, seed=7, prepisi=True)
+        pripremi(izvor, cilj, prag=None)
+    pripremi(izvor, cilj, seed=7, prepisi=True, prag=None)
     assert sum(1 for _ in cilj.rglob("*.jpeg")) == 40
 
 
