@@ -83,7 +83,7 @@ Koristi se dataset projekta [BeeAlarmed](https://github.com/BeeAlarmed/BeeAlarme
 | *izbačeno* | 950 | ose (`wasps = true`) |
 | *izbačeno* | 10 | tijelo < 20% slike (pčela nije snimljena odozgo) |
 
-Podjela 70 / 15 / 15 (train / val / test), stratifikovano po klasi.
+Podjela 70 / 15 / 15 (train / val / test), stratifikovano po klasi i po grupama skoro istih slika.
 
 Detaljan opis: [`docs/dataset.md`](docs/dataset.md). Gdje se dataset nabavlja:
 [`data/README.md`](data/README.md).
