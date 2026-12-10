@@ -178,8 +178,8 @@ def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False,
 
     with open(cilj / FAJL_PODJELE, "w", newline="", encoding="utf-8") as f:
         pisac = csv.writer(f)
-        pisac.writerow(["ime", "klasa", "dio"])
-        pisac.writerows(redovi)
+        pisac.writerow(["ime", "klasa", "dio", "grupa"])
+        pisac.writerows((ime, klasa, dio, int(g)) for (ime, klasa, dio), g in zip(redovi, grupe))
 
     if postavke is not None:
         with open(cilj / FAJL_NEPOGODNE, "w", newline="", encoding="utf-8") as f:
