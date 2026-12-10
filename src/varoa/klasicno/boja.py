@@ -11,6 +11,9 @@ kružno, a opseg nijanse može "preći preko nule", npr. H 170–8.
 Oznaka je pravougaonik ``(x, y, sirina, visina)`` u pikselima slike. U histogram ulaze samo
 pikseli elipse upisane u pravougaonik, jer su grinja i grudvica polena ovalne, a uglovi
 pravougaonika uhvate i tijelo pčele oko njih.
+
+``maska_kandidata`` je prvi korak detekcije: pikseli koji bojom liče na varou, očišćeni
+morfologijom i ograničeni na tijelo pčele. Parametri su u ``configs/klasicno.yaml`` (``boja_varoe``).
 """
 
 from __future__ import annotations
@@ -167,3 +170,60 @@ def medijan_boje(pikseli: np.ndarray) -> tuple[int, int, int]:
     return (int((np.median(h) + c) % H_NIVOA),
             int(np.median(pikseli[:, 1])),
             int(np.median(pikseli[:, 2])))
+
+
+def _element(velicina: int) -> np.ndarray:
+    """Eliptični strukturni element velicina × velicina (kao u maski tijela)."""
+    return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (velicina, velicina))
+
+
+def _provjeri_granice(ime: str, granice, najvise: int) -> tuple[int, int]:
+    """Granice opsega kao (od, do); greška ako nisu dva cijela broja u 0..najvise."""
+    od, do = (int(g) for g in granice)
+    if not (0 <= od <= najvise and 0 <= do <= najvise):
+        raise ValueError(f"Opseg {ime} mora biti u 0–{najvise}, a dobijeno je {list(granice)}.")
+    return od, do
+
+
+def maska_kandidata(
+    slika: np.ndarray,
+    tijelo: np.ndarray | None = None,
+    h=(138, 173),
+    s=(60, 120),
+    v=(66, 198),
+    otvaranje: int = 3,
+    zatvaranje: int = 5,
+) -> np.ndarray:
+    """Pikseli koji bojom liče na varou: HSV prag → otvaranje → zatvaranje → presjek sa tijelom.
+
+    Ulaz:
+        slika: RGB, uint8, normalizovana (``normalizuj``).
+        tijelo: maska tijela (``maska_tijela``), > 0 = tijelo; None = bez ograničenja.
+        h, s, v: opseg (od, do), granice uključene; H 0–179, S i V 0–255.
+            Ako je kod H ``od > do``, opseg prelazi preko 0 (npr. (172, 6) = 172–179 i 0–6).
+        otvaranje: veličina elementa u px; uklanja raštrkane piksele (0 ili 1 = bez otvaranja).
+        zatvaranje: veličina elementa u px; popunjava male rupe, npr. odsjaj na grinji (0 ili 1 = bez).
+    Izlaz:
+        maska uint8, oblik (visina, širina): 255 kandidat za varou, 0 ostalo.
+    """
+    h_od, h_do = _provjeri_granice("H", h, H_NIVOA - 1)
+    s_od, s_do = _provjeri_granice("S", s, SV_NIVOA - 1)
+    v_od, v_do = _provjeri_granice("V", v, SV_NIVOA - 1)
+
+    hsv = u_hsv(slika)
+    if h_od <= h_do:
+        maska = cv2.inRange(hsv, (h_od, s_od, v_od), (h_do, s_do, v_do))
+    else:  # nijansa prelazi preko 0: dva dijela, 0..do i od..179
+        maska = cv2.bitwise_or(cv2.inRange(hsv, (0, s_od, v_od), (h_do, s_do, v_do)),
+                               cv2.inRange(hsv, (h_od, s_od, v_od), (H_NIVOA - 1, s_do, v_do)))
+
+    if otvaranje > 1:
+        maska = cv2.morphologyEx(maska, cv2.MORPH_OPEN, _element(otvaranje))
+    if zatvaranje > 1:
+        maska = cv2.morphologyEx(maska, cv2.MORPH_CLOSE, _element(zatvaranje))
+
+    if tijelo is not None:
+        if tijelo.shape != maska.shape:
+            raise ValueError(f"Maska tijela {tijelo.shape} nije istog oblika kao slika {maska.shape}.")
+        maska[tijelo == 0] = 0  # presjek na kraju: zatvaranje ne smije "izaći" iz tijela
+    return maska
