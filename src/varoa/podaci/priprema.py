@@ -193,6 +193,7 @@ def pripremi(izvor: Path, cilj: Path, seed: int = SEED, prepisi: bool = False,
     if nedostaje:
         print(f"⚠️  {len(nedostaje)} slika iz {FAJL_OZNAKA} nema u {FOLDER_SLIKA}/ (preskočeno), npr. {nedostaje[0]}")
     print(f"Izbačeno (ose): {izbaceno}")
+    print(f"Otisak podjele: {otisak_podjele(redovi)}  (mora biti isti na oba računara)")
     return Counter((dio, klasa) for _, klasa, dio in redovi)
 
 def podijeli_po_grupama(imena: list[str], klase: list[str], grupe, udjeli=UDJELI, seed: int = SEED,
@@ -281,6 +282,23 @@ def parovi_izmedju_dijelova(parovi, dijelovi: list[str]) -> int:
         d = np.asarray(dijelovi)
         return int((d[parovi["i"].to_numpy()] != d[parovi["j"].to_numpy()]).sum())
 
+def ucitaj_fiksno_train(fajl: Path) -> frozenset[str]:
+    """Imena slika iz CSV-a sa kolonom ``ime`` (npr. oznake iz #51); prazno ako fajla nema."""
+    fajl = Path(fajl)
+    if not fajl.is_file():
+        return frozenset()
+    with open(fajl, newline="", encoding="utf-8") as f:
+        return frozenset(r["ime"] for r in csv.DictReader(f))
+
+
+def otisak_podjele(redovi: list[tuple[str, str, str]]) -> str:
+    """Kratak otisak podjele (12 znakova): isti otisak = ista podjela na oba računara."""
+    import hashlib
+
+    tekst = "".join(f"{ime},{klasa},{dio}\n" for ime, klasa, dio in redovi)
+    return hashlib.sha256(tekst.encode("utf-8")).hexdigest()[:12]
+
+
 def ispisi_tabelu(brojevi: Counter) -> None:
     print(f"\n{'dio':<6}" + "".join(f"{k:>11}" for k in KLASE) + f"{'ukupno':>9}")
     for d in DIJELOVI:
@@ -297,12 +315,22 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--bez-provjere", action="store_true", help="ne izbacuj slike sa premalom maskom tijela")
     args = parser.parse_args(argv)
 
+    from varoa.klasicno.oznacavanje import FAJL, FOLDER
     from varoa.klasicno.predobrada import ucitaj_postavke
     from varoa.konfiguracija import ucitaj_konfiguraciju
+
     cfg = ucitaj_konfiguraciju()
     postavke = None if args.bez_provjere else ucitaj_postavke()
+
+    fajl_51 = cfg["putanje"]["rezultati"] / FOLDER / FAJL
+    fiksno = ucitaj_fiksno_train(fajl_51)
+    if fiksno:
+        print(f"Slike iz #51 (fiksno u train): {len(fiksno)}")
+    else:
+        print(f"⚠️  Nema {fajl_51}: slike označene u #51 nisu fiksirane u train.")
+
     brojevi = pripremi(cfg["putanje"]["izvor"], cfg["putanje"]["dataset"], seed=args.seed, prepisi=args.prepisi,
-                       postavke=postavke)
+                       postavke=postavke, fiksno_train=fiksno)
     ispisi_tabelu(brojevi)
     print(f"\nGotovo: {cfg['putanje']['dataset']}")
 
