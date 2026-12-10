@@ -66,16 +66,25 @@ prije podjele, pa važi jednako za sve dijelove i na svakom računaru.
 
 ## Podjela
 
-`python -m varoa.podaci.priprema`, 70 / 15 / 15, stratifikovano po klasi, `seed = 42`:
+`python -m varoa.podaci.priprema`, 70 / 15 / 15, stratifikovano po klasi, **po grupama skoro
+istih slika** (#76), `seed = 42`:
 
 | Dio | bez_varoe | varoa | Ukupno |
 |---|---|---|---|
-| train | 3685 | 886 | 4571 |
-| val | 790 | 190 | 980 |
-| test | 789 | 190 | 979 |
+| train | 3672 | 899 | 4571 |
+| val | 795 | 185 | 980 |
+| test | 797 | 182 | 979 |
 | **Ukupno** | **5264** | **1266** | **6530** |
 
-- Isti `seed` daje istu podjelu na svakom računaru. Spisak (ime slike, klasa, dio) je u
+Otisak podjele: **`3403b11fbb7b`** (ispiše ga priprema; isti otisak = ista podjela na oba računara).
+
+- Skoro iste slike (korelacija ≥ 0,93) su spojene u grupe i cijela grupa je u istom dijelu
+  (vidi *Skoro iste slike*).
+- Grupe sa više od 20 slika idu u train, kao i grupe sa slikama označenim u #51 (61 slika;
+  na njima je izmjeren opseg boje varoe, pa ne smiju biti u val ni test dijelu).
+- Varoa u val i test dijelu je nešto manje nego 15 % (185 i 182 umjesto 190): u mješovitim
+  grupama većina je bez varoe, pa varoe iz njih idu sa grupom, većinom u train.
+- Isti `seed` daje istu podjelu na svakom računaru. Spisak (ime slike, klasa, dio, grupa) je u
   `<putanje.dataset>/podjela.csv`.
 - Ako neka slika iz `data.json` nedostaje u `images_300/`, skripta je preskače i javi koliko ih je.
 
@@ -123,17 +132,40 @@ Analiza: `notebooks/49_skoro_iste_slike.ipynb`, brojevi u `results/skoro_iste_sl
 - Prag ispod kojeg skoro istih slika više nema nije pronađen (hash, korelacija bez pomaka i sa
   pomakom, sa oduzetom prosječnom slikom, sa balansom pozadine, samo tijelo pčele).
 
+### Grupisanje prije podjele (#76)
+
+Analiza: `notebooks/76_grupisanje.ipynb`, brojevi u `results/grupisanje_pragovi.csv` i
+`results/grupisanje_curenje.csv`.
+
+- Parovi sa korelacijom ≥ prag se spajaju u grupe kao povezane komponente (A ~ B i B ~ C → A, B, C
+  su jedna grupa).
+- **Lančanje:** što je prag niži, grupe se više spajaju preko lažnih parova. Na 0,90 jedna "grupa"
+  ima 2949 slika; na 0,93 najveća ima 323, a na 0,94 ima 157 (138 bez varoe i 19 sa varoom, pa
+  sigurno spaja različite pčele).
+- Zato grupe sa više od 20 slika idu u train: na 0,93 je to 5 grupa, 674 slike (70 sa varoom),
+  ~15 % traina. U trainu ne smetaju, a u val ili test dijelu bi pokvarile omjer.
+- **Izabran je prag 0,93:** do njega su parovi pouzdano iste slike (ručni pregled u #49:
+  0,930–0,935 → 29 od 30). Ispod (0,92–0,93) je samo ~22–24 od 30, a najveća grupa 809 slika.
+
+Val i test slike koje imaju skoro istu sliku u train dijelu:
+
+| korelacija ≥ | val prije | val poslije | test prije | test poslije |
+|---|---|---|---|---|
+| 0,95 | 45 | 0 | 42 | 0 |
+| 0,94 | 79 | 0 | 80 | 0 |
+| 0,93 | 143 | 0 | 138 | 0 |
+| 0,92 | 237 | 110 | 212 | 112 |
+
+**Ograničenje:** ispod 0,93 curenje ostaje (manje nego prije), pa podjela nije potpuno čista.
+Idealno bi bilo dijeliti po pčeli, za šta nemamo podatke.
+
 ## Poznati problemi
 
 - **Neuravnotežene klase**, otprilike 1 : 4 (varoa : bez varoe). Rješava se u treningu
   (težine klasa ili balansirano uzorkovanje), a ne brisanjem slika. Accuracy sama po sebi
   zavarava: model koji uvijek kaže "bez varoe" ima ~81%. Zato se prate precision, recall i F1
   za klasu `varoa`.
-- **Moguće ista pčela na više slika.** Slike su vjerovatno izrezane iz videa, pa ista pčela
-  može biti na nekoliko uzastopnih slika. Imena su nasumična, pa se to ne može vidjeti iz
-  imena. Ako takve slike završe i u train i u test dijelu, rezultat na testu je bolji nego
-  što stvarno jeste.
-  Potvrđeno u #49: oko 6 % test slika (približna donja granica) ima skoro istu sliku u train dijelu.
+  Potvrđeno u #49; od #76 se skoro iste slike (korelacija ≥ 0,93) drže u istom dijelu.
 
 ## Pravila za podatke
 
@@ -146,4 +178,4 @@ Analiza: `notebooks/49_skoro_iste_slike.ipynb`, brojevi u `results/skoro_iste_sl
 
 - [x] Koja je rezolucija slika i je li ista za sve? Rezolucija je 150 × 300 px i ista je za sve (#48).
 - [x] Ima li skoro istih slika (ista pčela iz uzastopnih kadrova)? Da, mnogo; oko 6 % test slika
-  (približna donja granica) ima skoro istu sliku u train dijelu (#49). Grupisanje prije podjele: novi issue.
+  (približna donja granica) ima skoro istu sliku u train dijelu (#49). Riješeno grupisanjem prije podjele (#76).
