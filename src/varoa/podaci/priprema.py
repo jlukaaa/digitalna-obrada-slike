@@ -48,7 +48,7 @@ from varoa.podaci.dataset import DIJELOVI, KLASE
 UDJELI = (0.70, 0.15, 0.15)     # train, val, test
 SEED = 42
 MAX_GRUPA = 20
-PRAG_GRUPISANJA = 0.94
+PRAG_GRUPISANJA = 0.93
 FOLDER_SLIKA = "images_300"
 FAJL_OZNAKA = "data.json"
 FAJL_PODJELE = "podjela.csv"
