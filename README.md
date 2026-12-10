@@ -50,7 +50,7 @@ digitalna-obrada-slike/
 ├── src/varoa/                  paket projekta
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
-│   ├── klasicno/               ✅ normalizacija, maska tijela  🛠 boja, oblik
+│   ├── klasicno/               ✅ normalizacija, maska tijela, maska kandidata po boji  🛠 oblik
 │   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje, Grad-CAM
 │   ├── metrike.py              ✅ preciznost, odziv, F0.5 – iste za sve metode
 │   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)

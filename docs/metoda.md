@@ -199,6 +199,37 @@ Udio piksela u opsegu:
 - Opseg je samo početni. Izmjeren je na istim pikselima iz kojih je izračunat, pa je 78% gornja
   procjena. Konačni prag bira se na val dijelu, zajedno sa oblikom, za preciznost ≥ 95%.
 
+### Maska kandidata
+
+`varoa.klasicno.boja.maska_kandidata`, parametri u `configs/klasicno.yaml` (`boja_varoe`).
+Ulaz je normalizovana slika i maska tijela; izlaz su pikseli koji bojom liče na varou (255).
+
+1. **HSV prag** (`cv2.inRange`; ako nijansa pređe preko 0, dva dijela): **H 138–173, S 60–120,
+   V 66–198**, dakle opseg iz rezultata gore, ali sa donjom granicom S podignutom sa 50 na 60 (vidi ispod).
+2. **Otvaranje** 3 × 3 (eliptično): uklanja raštrkane piksele.
+3. **Zatvaranje** 5 × 5: popunjava male rupe u grinji, npr. odsjaj koji ne prolazi opseg V.
+4. **Presjek sa maskom tijela**, na kraju, da zatvaranje ne izađe iz tijela.
+
+Oba elementa su mnogo manja od grinje (oko 24 × 22 px).
+
+**Zašto S od 60.** Sa opsegom iz #51 maska pokrije grinju, ali i oreol oko nje i blijede,
+žućkaste dijelove tijela. Cijela `maska_kandidata` je pokrenuta na istih 60 označenih slika iz #51
+(train) sa više opsega. Uža nijansa (H 145–170) je bila lošija: za isti broj lažnih piksela slabije
+pokriva grinju. Podizanje donje granice S (H 138–173):
+
+| S od | grinja pokrivena (medijan) | grinja pokrivena < 50% (od 30) | mrlja kroz grinju / grinja | lažni px tijela po slici |
+|---|---|---|---|---|
+| 50 | 0,88 | 1 | 1,74 | 1474 |
+| 55 | 0,84 | 1 | 1,50 | 1223 |
+| **60** | **0,78** | **1** | **1,27** | **978** |
+| 65 | 0,77 | 3 | 1,11 | 779 |
+| 70 | 0,75 | 7 | 0,94 | 604 |
+
+Izabrano je 60: lažnih piksela na tijelu je trećinu manje, oreol oko grinje manji, a nijedna grinja
+nije dodatno izgubljena. Od 65 naviše grinje se počinju gubiti, a grinja izgubljena u ovom koraku
+se kasnije ne može vratiti, dok lažnu mrlju još može odbaciti oblik. Konačne vrijednosti opsega i
+elemenata biraju se u evaluaciji klasične grane, na val dijelu.
+
 ### Ograničenja
 
 - 30 grinja i 58 grudvica iz jednog dataseta, sa istom zelenom podlogom; drugačiji polen
