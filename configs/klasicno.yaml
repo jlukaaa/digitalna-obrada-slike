@@ -18,3 +18,10 @@ maska_tijela:
 
 kvalitet:
   min_udio_tijela: 0.2
+
+boja_varoe:                             # maska_kandidata; opseg iz #51 (5.–95. percentil, normalizovana slika)
+  h: [138, 173]                         # nijansa, OpenCV 0–179; ako je od > do, opseg prelazi preko 0
+  s: [60, 120]                          # zasićenost 0–255; donja granica 50 → 60 (#52, manje blijedih dijelova tijela)
+  v: [66, 198]                          # svjetlina 0–255
+  otvaranje: 3                          # px, eliptični element; uklanja raštrkane piksele
+  zatvaranje: 5                         # px; popunjava male rupe u grinji (odsjaj)
