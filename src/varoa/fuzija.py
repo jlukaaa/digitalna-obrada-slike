@@ -5,9 +5,14 @@ Ulaz fuzije je tabela po slici: ime, oznaka, p_cnn + osobine iz klasične grane 
 
 from __future__ import annotations
 
+import argparse
+
 from pathlib import Path
 
 import pandas as pd
+
+
+FOLDER = "60_fuzija"          # u putanje.rezultati, van repoa (tabele sadrže imena slika)
 
 
 def cnn_po_slici(model, meta: dict, korijen: Path, dio: str, uredjaj: str = "cpu") -> pd.DataFrame:
@@ -30,3 +35,42 @@ def cnn_po_slici(model, meta: dict, korijen: Path, dio: str, uredjaj: str = "cpu
     oznake, p = predvidi_skup(model, loader, uredjaj)
     imena = [Path(putanja).name for putanja, _ in skup.samples]
     return pd.DataFrame({"ime": imena, "oznaka": oznake, "p_cnn": p})
+
+def pravilo_i(tabela: pd.DataFrame, prag_cnn: float, min_kandidata: int = 1) -> pd.Series:
+    """Uzbuna (1) samo ako se obje grane slože: CNN kaže varoa I klasična grana nađe kandidata.
+
+    Ulaz:
+        tabela: kolone ``p_cnn`` i ``broj_kandidata`` (iz #66).
+        prag_cnn: prag CNN-a (meta["prag"]); granica uključena, isto kao u metrike.py.
+        min_kandidata: koliko kandidata klasična grana mora naći.
+    Izlaz:
+        0/1 za svaku sliku.
+    """
+    cnn_kaze = tabela["p_cnn"] >= prag_cnn
+    klasicno_kaze = tabela["broj_kandidata"] >= min_kandidata
+    return (cnn_kaze & klasicno_kaze).astype(int)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="CNN vjerovatnoće po slici za fuziju (val dio).")
+    parser.add_argument("--model", type=Path, required=True)
+    args = parser.parse_args(argv)
+
+    import torch
+
+    from varoa.konfiguracija import ucitaj_konfiguraciju
+    from varoa.model.checkpoint import ucitaj
+
+    putanje = ucitaj_konfiguraciju()["putanje"]
+    uredjaj = "cuda" if torch.cuda.is_available() else "cpu"
+    model, meta = ucitaj(args.model, uredjaj)
+    tabela = cnn_po_slici(model, meta, putanje["dataset"], "val", uredjaj)
+
+    folder = Path(putanje["rezultati"]) / FOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    tabela.to_csv(folder / "cnn_val.csv", index=False)
+    print(f"{len(tabela)} slika, varoa {int(tabela['oznaka'].sum())} → {folder / 'cnn_val.csv'}")
+
+
+if __name__ == "__main__":
+    main()
