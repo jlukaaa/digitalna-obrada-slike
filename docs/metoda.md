@@ -145,10 +145,22 @@ za klasu varoa ≥ 95 % uzima se onaj sa najvećim odzivom, a kod izjednačenja 
 prag. Izabrani prag se upisuje u model i koristi u predikciji i interfejsu.
 Test dio se ocjenjuje samo jednom, na kraju, sa pragom izabranim na val dijelu.
 
-Prvi model (prije grupisanja sličnih slika) je na val dijelu postigao P = R = 1,0
-(190/190 varoa, 0 lažnih uzbuna); izabran je prag 0,85. Rezultat je vjerovatno
-precijenjen zbog sličnih slika u trening i val dijelu, pa se konačni brojevi
-navode tek nakon grupisanja i ponovnog treninga.
+**Rezultati na val dijelu** (samo val; test se koristi jednom, na kraju):
+
+| model | podjela | najbolja epoha | prag | P | R | tp | fp | fn | tn |
+|---|---|---|---|---|---|---|---|---|---|
+| resnet18_20261206_1143 | stara (sa curenjem) | – | 0,850 | 1,000 | 1,000 | 190 | 0 | 0 | 790 |
+| resnet18_20261212_1819 | po grupama (#76) | 5 | 0,721 | 1,000 | 1,000 | 185 | 0 | 0 | 795 |
+
+- I nakon uklanjanja skoro istih slika iz val dijela (#76) mreža je na val dijelu bez greške, pa
+  curenje nije bilo razlog odličnog rezultata. Zajedno sa testom prekrivanja (sekcija 3: prekrivena
+  grinja obara vjerovatnoću) to pokazuje da mreža prepoznaje samu grinju.
+- Razlike među epohama su male: val P 0,979–1,000 i R 0,984–1,000 od 3. epohe, što je najviše
+  ~4 lažne uzbune ili ~3 promašene varoe od 980 slika.
+- Val je blago optimističan, jer su na njemu izabrani i epoha i prag; pošten broj daje test.
+- Stari model nije ocijenjen na novom val dijelu: dio tih slika je bio u njegovom train dijelu.
+- Sve slike u skupu su sa iste kamere, podloge i osvjetljenja. Zato je za stvarnu upotrebu važnija
+  provjera na slikama iz naše košnice (interfejs, v0.6) nego dalje poboljšanje na ovom skupu.
 
 ## 5. Boja varoe
 
