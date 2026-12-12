@@ -7,7 +7,7 @@ from collections import Counter
 import pytest
 
 from varoa.podaci.priprema import (
-    klasa_slike, otisak_podjele, podijeli, podijeli_po_grupama, pripremi, ucitaj_fiksno_train,
+    klasa_slike, fiksno_iz_51, otisak_podjele, podijeli, podijeli_po_grupama, pripremi, ucitaj_fiksno_train,
 )
 
 def _oznake(varroa=False, pollen=False, wasps=False, cooling=False):
@@ -221,3 +221,17 @@ def test_pripremi_drzi_skoro_iste_slike_zajedno(tmp_path):
     assert len(po_pceli) == 20
     assert all(len(v) == 1 for v in po_pceli.values())     # sva 3 kadra: isti dio i ista grupa
     assert len({r["grupa"] for r in redovi}) == 20         # različite pčele nisu spojene
+
+def test_fiksno_iz_51_bez_fajla_greska(tmp_path):
+    with pytest.raises(FileNotFoundError, match="--bez-51"):
+        fiksno_iz_51(tmp_path / "nema.csv")
+
+
+def test_fiksno_iz_51_namjerno_bez_fajla(tmp_path):
+    assert fiksno_iz_51(tmp_path / "nema.csv", bez_51=True) == frozenset()
+
+
+def test_fiksno_iz_51_sa_fajlom(tmp_path):
+    fajl = tmp_path / "oznake.csv"
+    fajl.write_text("ime,klasa\na.jpeg,varoa\n", encoding="utf-8")
+    assert fiksno_iz_51(fajl) == {"a.jpeg"}

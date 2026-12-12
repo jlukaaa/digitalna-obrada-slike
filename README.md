@@ -149,7 +149,12 @@ Iz originalnog dataseta (`putanje.izvor`) pravi `train/val/test` u `putanje.data
 python -m varoa.podaci.priprema              # nova podjela: --prepisi, drugi seed: --seed 7
 ```
 
-Ispiše broj slika po dijelu i klasi. Isti `seed` daje istu podjelu na svakom računaru.
+Treba i fajl sa slikama označenim u #51 (`<putanje.rezultati>/51_boja_varoe/oznake_lokalno.csv`,
+dobija se privatno, ne preko gita): te slike moraju u train. Bez njega priprema stane;
+`--bez-51` pravi podjelu bez njega, ali to nije zajednička podjela.
+
+Ispiše broj slika po dijelu i klasi i **otisak podjele**. Isti `seed` i isti fajl iz #51 daju
+istu podjelu na svakom računaru, a isti otisak to potvrđuje.
 
 ### Trening
 

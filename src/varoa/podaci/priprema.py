@@ -290,6 +290,17 @@ def ucitaj_fiksno_train(fajl: Path) -> frozenset[str]:
     with open(fajl, newline="", encoding="utf-8") as f:
         return frozenset(r["ime"] for r in csv.DictReader(f))
 
+def fiksno_iz_51(fajl: Path, bez_51: bool = False) -> frozenset[str]:
+    """Slike iz #51 koje moraju u train; greška ako fajla nema, osim ako je ``bez_51`` namjerno zadan."""
+    fiksno = ucitaj_fiksno_train(fajl)
+    if fiksno or bez_51:
+        return fiksno
+    raise FileNotFoundError(
+        f"Nema {fajl}.\n"
+        "Bez njega slike označene u #51 mogu završiti u val/test, pa podjela nije zajednička "
+        "(drugi otisak). Nabavi fajl od koleginice (privatno) ili pokreni sa --bez-51 ako to "
+        "namjerno želiš."
+    )
 
 def otisak_podjele(redovi: list[tuple[str, str, str]]) -> str:
     """Kratak otisak podjele (12 znakova): isti otisak = ista podjela na oba računara."""
@@ -313,6 +324,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--prepisi", action="store_true", help="obriši postojeću podjelu i napravi novu")
     parser.add_argument("--bez-provjere", action="store_true", help="ne izbacuj slike sa premalom maskom tijela")
+    parser.add_argument("--bez-51", action="store_true",
+                        help="podjela bez fajla iz #51 – samo namjerno, to NIJE zajednička podjela")
     args = parser.parse_args(argv)
 
     from varoa.klasicno.oznacavanje import FAJL, FOLDER
@@ -323,12 +336,14 @@ def main(argv: list[str] | None = None) -> None:
     postavke = None if args.bez_provjere else ucitaj_postavke()
 
     fajl_51 = cfg["putanje"]["rezultati"] / FOLDER / FAJL
-    fiksno = ucitaj_fiksno_train(fajl_51)
+    try:
+        fiksno = fiksno_iz_51(fajl_51, args.bez_51)
+    except FileNotFoundError as e:
+        raise SystemExit(f"❌ {e}") from None
     if fiksno:
         print(f"Slike iz #51 (fiksno u train): {len(fiksno)}")
     else:
-        print(f"⚠️  Nema {fajl_51}: slike označene u #51 nisu fiksirane u train.")
-
+        print("⚠️  --bez-51: slike iz #51 nisu fiksirane u train; ovo NIJE zajednička podjela.")
     brojevi = pripremi(cfg["putanje"]["izvor"], cfg["putanje"]["dataset"], seed=args.seed, prepisi=args.prepisi,
                        postavke=postavke, fiksno_train=fiksno)
     ispisi_tabelu(brojevi)

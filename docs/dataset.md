@@ -80,8 +80,9 @@ Otisak podjele: **`3403b11fbb7b`** (ispiše ga priprema; isti otisak = ista podj
 
 - Skoro iste slike (korelacija ≥ 0,93) su spojene u grupe i cijela grupa je u istom dijelu
   (vidi *Skoro iste slike*).
-- Grupe sa više od 20 slika idu u train, kao i grupe sa slikama označenim u #51 (61 slika;
-  na njima je izmjeren opseg boje varoe, pa ne smiju biti u val ni test dijelu).
+- Grupe sa više od 20 slika idu u train, kao i grupe sa slikama iz #51 (60 označenih i 1
+  preskočena slika polena, ukupno 61 u fajlu; na označenim je izmjeren opseg boje varoe, pa
+  ne smiju biti u val ni test dijelu).
 - Varoa u val i test dijelu je nešto manje nego 15 % (185 i 182 umjesto 190): u mješovitim
   grupama većina je bez varoe, pa varoe iz njih idu sa grupom, većinom u train.
 - Isti `seed` daje istu podjelu na svakom računaru. Spisak (ime slike, klasa, dio, grupa) je u
@@ -165,7 +166,9 @@ Idealno bi bilo dijeliti po pčeli, za šta nemamo podatke.
   (težine klasa ili balansirano uzorkovanje), a ne brisanjem slika. Accuracy sama po sebi
   zavarava: model koji uvijek kaže "bez varoe" ima ~81%. Zato se prate precision, recall i F1
   za klasu `varoa`.
-  Potvrđeno u #49; od #76 se skoro iste slike (korelacija ≥ 0,93) drže u istom dijelu.
+- **Ista pčela na više slika** (uzastopni kadrovi). Imena su nasumična, pa se to ne vidi iz
+  imena. Potvrđeno u #49; od #76 su skoro iste slike (korelacija ≥ 0,93) u istom dijelu, a ispod
+  0,93 curenje djelimično ostaje.
 
 ## Pravila za podatke
 
