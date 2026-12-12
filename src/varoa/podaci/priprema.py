@@ -274,13 +274,14 @@ def grupe_slika(putanje: list[Path], prag: float = PRAG_GRUPISANJA):
     return grupe_iz_parova(len(putanje), zip(parovi["i"], parovi["j"])), parovi
 
 def parovi_izmedju_dijelova(parovi, dijelovi: list[str]) -> int:
-        """Koliko parova skoro istih slika je u različitim dijelovima. Poslije podjele po grupama mora biti 0."""
-        import numpy as np
+    """Koliko parova skoro istih slika je u različitim dijelovima. Poslije podjele po grupama mora biti 0."""
+    import numpy as np
 
-        if parovi is None or len (parovi) == 0:
-            return 0
-        d = np.asarray(dijelovi)
-        return int((d[parovi["i"].to_numpy()] != d[parovi["j"].to_numpy()]).sum())
+    if parovi is None or len(parovi) == 0:
+        return 0
+    d = np.asarray(dijelovi)
+    return int((d[parovi["i"].to_numpy()] != d[parovi["j"].to_numpy()]).sum())
+
 
 def ucitaj_fiksno_train(fajl: Path) -> frozenset[str]:
     """Imena slika iz CSV-a sa kolonom ``ime`` (npr. oznake iz #51); prazno ako fajla nema."""
