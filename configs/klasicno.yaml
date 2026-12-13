@@ -23,5 +23,10 @@ boja_varoe:                             # maska_kandidata; opseg iz #51 (5.–95
   h: [138, 173]                         # nijansa, OpenCV 0–179; ako je od > do, opseg prelazi preko 0
   s: [60, 120]                          # zasićenost 0–255; donja granica 50 → 60 (#52, manje blijedih dijelova tijela)
   v: [66, 198]                          # svjetlina 0–255
-  otvaranje: 3                          # px, eliptični element; uklanja raštrkane piksele
+  otvaranje: 5                          # px, eliptični element; uklanja raštrkane piksele; 3 → 5 (#54, manje lažnih mrlja)
   zatvaranje: 5                         # px; popunjava male rupe u grinji (odsjaj)
+
+oblik:                                  # kandidati (#54); granice izmjerene na 30 grinja iz #51 (train)
+  min_povrsina: 200                     # px; manje mrlje su lažne (gubi se 1 grinja od 30, mrlja 44 px)
+  max_povrsina: 3100                    # px; 1,25 × najveća mrlja grinje (2464 px)
+  max_odnos_osa: 3.5                    # duža / kraća osa; labavo: grinja u maski nije okrugla (#54)
