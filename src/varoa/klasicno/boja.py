@@ -191,7 +191,7 @@ def maska_kandidata(
     h=(138, 173),
     s=(60, 120),
     v=(66, 198),
-    otvaranje: int = 3,
+    otvaranje: int = 5,
     zatvaranje: int = 5,
 ) -> np.ndarray:
     """Pikseli koji bojom liče na varou: HSV prag → otvaranje → zatvaranje → presjek sa tijelom.
