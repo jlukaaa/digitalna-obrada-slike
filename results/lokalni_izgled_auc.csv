@@ -1,0 +1,17 @@
+skup,osobina,grinja,lazne,auc,razdvajanje
+sve mrlje,povrsina,30,193,0.889,0.889
+sve mrlje,okruglost,30,193,0.342,0.658
+sve mrlje,odnos_osa,30,193,0.447,0.553
+sve mrlje,solidnost,30,193,0.399,0.601
+sve mrlje,black_hat_31,30,193,0.262,0.738
+sve mrlje,log_sigma_6,30,193,0.529,0.529
+sve mrlje,log_sigma_8,30,193,0.592,0.592
+sve mrlje,log_sigma_10,30,193,0.661,0.661
+prođu filter,povrsina,29,44,0.629,0.629
+prođu filter,okruglost,29,44,0.589,0.589
+prođu filter,odnos_osa,29,44,0.263,0.737
+prođu filter,solidnost,29,44,0.629,0.629
+prođu filter,black_hat_31,29,44,0.27,0.73
+prođu filter,log_sigma_6,29,44,0.397,0.603
+prođu filter,log_sigma_8,29,44,0.453,0.547
+prođu filter,log_sigma_10,29,44,0.54,0.54

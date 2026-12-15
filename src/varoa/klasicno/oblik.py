@@ -86,23 +86,26 @@ def mrlje(maska: np.ndarray) -> list[dict]:
     return sorted(rezultat, key=lambda m: m["povrsina"], reverse=True)
 
 
-def prolazi(m: dict, min_povrsina: int = 200, max_povrsina: int = 3100, max_odnos_osa: float = 3.5) -> bool:
-    """Da li mrlja oblikom liči na grinju (granice uključene)."""
-    return min_povrsina <= m["povrsina"] <= max_povrsina and m["odnos_osa"] <= max_odnos_osa
+def prolazi(m: dict, min_povrsina: int = 200, max_povrsina: int = 3100, max_odnos_osa: float = 3.5,
+            min_okruglost: float = 0.0) -> bool:
+    """Da li mrlja oblikom liči na grinju (granice uključene; ``min_okruglost`` 0 = bez uslova)."""
+    return (min_povrsina <= m["povrsina"] <= max_povrsina and m["odnos_osa"] <= max_odnos_osa
+            and m["okruglost"] >= min_okruglost)
 
 
 def kandidati(maska: np.ndarray, min_povrsina: int = 200, max_povrsina: int = 3100,
-              max_odnos_osa: float = 3.5) -> list[dict]:
+              max_odnos_osa: float = 3.5, min_okruglost: float = 0.0) -> list[dict]:
     """Mrlje koje oblikom liče na grinju.
 
     Ulaz:
         maska: iz ``maska_kandidata`` (> 0 = kandidat).
         min_povrsina, max_povrsina: dozvoljena površina u px.
         max_odnos_osa: najveći odnos duže i kraće ose (1 = krug).
+        min_okruglost: najmanja okruglost (0 = bez uslova).
     Izlaz:
         lista rječnika iz ``osobine_mrlje`` (samo mrlje koje prođu filter), od najveće.
     """
-    return [m for m in mrlje(maska) if prolazi(m, min_povrsina, max_povrsina, max_odnos_osa)]
+    return [m for m in mrlje(maska) if prolazi(m, min_povrsina, max_povrsina, max_odnos_osa, min_okruglost)]
 
 
 def najbolji(lista: list[dict]) -> dict | None:
