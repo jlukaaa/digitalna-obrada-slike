@@ -313,6 +313,79 @@ još 2 grinje čija je mrlja spojena sa tijelom (najveća 2464 px).
 - 30 grinja sa slika iz #51 (train); granice se još provjeravaju u evaluaciji na val dijelu.
 - Pripisivanje mrlje grinji je po preklapanju sa ručno označenom elipsom; spojena mrlja grinje
   i tijela računa se kao grinja.
-- Kandidat za poboljšanje (novi issue): odvojiti grinju od tijela po **lokalnom izgledu**, a ne
-  samo po boji: morfološki *black-hat* (tamni detalji manji od ~30 px), detekcija mrlja po skali
-  (LoG/DoG, σ ≈ 8 px), boja u Lab prostoru, i po potrebi watershed za spojene mrlje.
+- Lokalni izgled (black-hat, LoG, Lab, watershed, uklanjanje odsjaja, drugi opseg boje) proban je u
+  #90 (sekcija 7): ništa od toga ne smanjuje lažne kandidate bez gubitka grinja.
+
+## 7. Lokalni izgled grinje
+
+Istraživanje #90: `notebooks/90_lokalni_izgled.ipynb`, funkcije u `varoa.klasicno.lokalni_izgled`
+i `varoa.klasicno.procjena_oznaka`, rezultati u `results/lokalni_izgled_*.csv`.
+
+**Pitanje:** grinja i lažne mrlje na tijelu imaju istu boju, a mrlja grinje u maski nije okrugla
+(sekcija 6). Da li lokalni izgled (mala, kompaktna, tamna ovalna mrlja sa jasnim rubom), drugačija
+obrada boje ili uklanjanje odsjaja smanjuju lažne kandidate bez gubitka grinja?
+
+**Mjerenje**, isto kao u #54, na 60 slika označenih u #51 (train): koliko od 30 grinja prođe
+filter oblika, lažni kandidati po slici i da li je najveći kandidat grinja. **Pravilo izbora:**
+najmanje lažnih po slici, uz bar onoliko grinja koliko prolazi sada (29/30).
+
+Polazna tačka (sekcije 5 i 6): **29/30 grinja, 0,73 lažna kandidata po slici** (0,90 na slikama sa
+varoom, 0,57 sa polenom), najveći kandidat je grinja na 22/30 slika; maska pokrije 77 % grinje.
+
+### Šta je probano
+
+| metoda | najbolja postavka koja zadrži najviše grinja | grinja | lažni po slici | zašto ne pomaže |
+|---|---|---|---|---|
+| **black-hat** (zatvaranje − V, element 21/31/41 px, prag 10–40): uslov "boja I lokalno tamnije" | 41 px, prag 10 | 28 | 0,73 | grinja je u prosjeku *manje* lokalno tamna od lažnih mrlja (vjerovatno tamni dijelovi tijela kao oči, zglobovi ili rubovi pruga), pa uslov prvo odsiječe grinju |
+| **watershed** | – | – | – | nije bio potreban: mrlja grinje (472 px) nije mnogo veća od grinje (~415 px) |
+| **LoG** (σ = 6, 8, 10), kao osobina mrlje | – | – | – | među mrljama koje prođu filter razdvaja grinju od lažnih slabo (0,54–0,60; 0,5 = slučajno) |
+| **Lab**: a* uz HSV / a* umjesto H | HSV + a* | 28 | 0,75 | po pikselu a* razdvaja grinju od tijela bolje od H (0,90 prema 0,86), ali u maski ne: lažne mrlje su dijelovi tijela iste boje; a* umjesto H: 22/30, 1,48 |
+| **uklanjanje odsjaja** (white top-hat na V, S < 60, `cv2.inpaint`) | 9 px, prag 30 | 29 | 0,75 | grinja postane malo okruglija (okruglost 0,44 → 0,49), ali pokrivenost ostaje 77 %: odsjaj nije glavni razlog nepotpune maske |
+| **drugi opseg boje** (percentili piksela grinje, sa i bez odsjaja) | sadašnji opseg | 29 | 0,73 | vidi tabelu ispod |
+
+**Opseg boje** (bez uklanjanja odsjaja, sadašnji filter oblika):
+
+| opseg | pokrivenost grinje | mrlja grinje (medijan) | grinja prolazi | lažni po slici |
+|---|---|---|---|---|
+| 15.–85. percentil | 20 % | 80 px | 4 | 0,08 |
+| 10.–90. | 49 % | 268 px | 18 | 0,52 |
+| **sadašnji (#51, #52)** | **77 %** | **472 px** | **29** | **0,73** |
+| 5.–95. | 80 % | 657 px | 27 | 1,13 |
+| 2,5.–97,5. | 96 % | 1351 px | 19 | 1,08 |
+| 1.–99. | 100 % | 5148 px | 11 | 1,13 |
+
+Uži opseg uhvati samo dijelove grinje (mrlja se rascjepka ispod 200 px), a širi pokrije cijelu
+grinju, ali je spoji sa okolnim tijelom iste boje u veliku nepravilnu mrlju (lažne mrlje tada
+postanu nepravilnije, ali i grinja). Sadašnji opseg je između: zadrži najviše grinja.
+
+### Zaključak
+
+- **Ništa se ne ugrađuje u masku kandidata**: nijedna postavka (black-hat, Lab, odsjaj, opseg boje,
+  strožiji oblik) nema manje lažnih kandidata, a da zadrži 29/30 grinja.
+- Razlog je isti za sve metode: lažne mrlje su **dijelovi tijela iste boje kao grinja**, a grinja
+  je u maski nepravilna jer nije jednobojna i dodiruje tijelo. Obrada boje i lokalnog kontrasta ih
+  ne razdvaja bez gubitka grinja.
+- **Kompromisi** (gubitak grinja za manje lažnih), materijal za evaluaciju na val dijelu (#66):
+
+| postavka | grinja prolazi | najveća = grinja | lažni po slici |
+|---|---|---|---|
+| sadašnje | 29 | 22 | 0,73 |
+| odsjaj (9 px, prag 30) + odnos osa ≤ 2,5 | 28 | 22 | 0,63 |
+| odsjaj (9 px, prag 20 ili 13 px, prag 30) + odnos osa ≤ 2,0 | 26 | 21–22 | 0,47 |
+| bez odsjaja, odnos osa ≤ 2,0 | 23 | 19 | 0,38 |
+
+- Uz strožiji filter oblika uklanjanje odsjaja pomaže (26 umjesto 23 grinje), jer su grinje
+  bez odsjaja okruglije.
+- Među mrljama koje prođu filter grinju od lažnih najbolje razdvajaju **odnos osa** (0,74; grinja
+  je okruglija) i **prosječni black-hat** (0,73; grinja je manje lokalno tamna). Mogu biti osobine
+  za fuziju, ali ne i tvrdi filter.
+- U kodu ostaju (sa testovima): `ukloni_odsjaj`, parametar `uslov` u `maska_kandidata`,
+  `min_okruglost` u filteru oblika i `procjena_oznaka` (mjerenje na označenim slikama), da se
+  kompromis u #66 može uključiti parametrom.
+
+### Ograničenja
+
+- 30 grinja i 30 slika sa polenom (train); razlika od 0,1 lažnog po slici je samo 6 mrlja, a jedna
+  grinja je 3 %, pa su male razlike na granici slučajnosti.
+- Izbor između više od 200 postavki na istih 60 slika je blago optimističan; konačna provjera je na
+  val dijelu (#66).
