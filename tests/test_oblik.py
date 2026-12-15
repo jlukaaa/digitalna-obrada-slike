@@ -114,3 +114,11 @@ def test_parametri_iz_konfiguracije():
     assert set(oblik) == {"min_povrsina", "max_povrsina", "max_odnos_osa"}
     assert 0 < oblik["min_povrsina"] < oblik["max_povrsina"]
     assert oblik["max_odnos_osa"] >= 1
+
+
+def test_min_okruglost():
+    maska = _maska(krug((40, 40), 12), pravougaonik((100, 100), (159, 109)))   # krug i 6 : 1
+    sve = kandidati(maska, min_povrsina=100, max_povrsina=3000, max_odnos_osa=10)
+    stroge = kandidati(maska, min_povrsina=100, max_povrsina=3000, max_odnos_osa=10, min_okruglost=0.6)
+    assert len(sve) == 2 and len(stroge) == 1
+    assert stroge[0]["centar"] == pytest.approx((40, 40), abs=1)
