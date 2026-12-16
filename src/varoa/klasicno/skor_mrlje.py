@@ -5,9 +5,9 @@ svaka mrlja dobije broj od 0 do 1: logistička regresija nad osobinama mrlje (``
 train mrljama (grinje označene u #51 naspram mrlja na slikama bez varoe). Skor slike je najveći skor
 njenih mrlja (0 ako mrlja nema); slika je "varoa" ako je skor ≥ prag izabran na val dijelu.
 
-Naučeni model (histogram boje iz ``histogram_boje`` + težine osobina + prag) čuva se kao brojevi u
-``configs/klasicno_model.json`` (``snimi_model`` / ``ucitaj_model``), pa se grana može pokrenuti bez
-lokalnih oznaka; ``skor_slike`` radi cijeli niz za jednu sliku.
+Naučeni model (histogram boje iz ``histogram_boje`` + težine osobina + prag) čuva se kao JSON u
+``<putanje.modeli>/klasicno_model.json`` (van repoa, kao CNN modeli; ``snimi_model`` / ``ucitaj_model``);
+``skor_slike`` radi cijeli niz za jednu sliku.
 """
 
 from __future__ import annotations
