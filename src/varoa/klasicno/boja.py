@@ -218,6 +218,19 @@ def histereza(jezgro: np.ndarray, siri: np.ndarray) -> np.ndarray:
     return np.where(np.isin(oznake, zadrzane[zadrzane > 0]), 255, 0).astype(np.uint8)
 
 
+def popuni_rupe(maska: np.ndarray) -> np.ndarray:
+    """Popuni rupe unutar mrlja (#92): sve što je potpuno okruženo maskom postaje dio maske.
+
+    Npr. svijetla sredina grinje (odsjaj, najsvjetliji dio leđa) koju prag ne uhvati, a rub grinje
+    je uhvaćen. Izlaz: uint8, 255 = maska.
+    """
+    m = (maska > 0).astype(np.uint8)
+    konture, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    rezultat = np.zeros_like(m)
+    cv2.drawContours(rezultat, konture, -1, 255, -1)
+    return rezultat
+
+
 def maska_kandidata(
     slika: np.ndarray,
     tijelo: np.ndarray | None = None,
@@ -228,6 +241,7 @@ def maska_kandidata(
     zatvaranje: int = 5,
     uslov: np.ndarray | None = None,
     siri: dict | None = None,
+    rupe: bool = False,
 ) -> np.ndarray:
     """Pikseli koji bojom liče na varou: HSV prag → otvaranje → zatvaranje → presjek sa tijelom.
 
@@ -242,6 +256,7 @@ def maska_kandidata(
             odmah poslije HSV praga, prije morfologije. None = bez dodatnog uslova.
         siri: širi opseg za histerezu (#92), {"h", "s", "v"} kao gore; tada je (h, s, v) jezgro, a
             pikseli šireg opsega ulaze samo ako su povezani sa jezgrom (``histereza``). None = jedan prag.
+        rupe: True = poslije zatvaranja popuni rupe unutar mrlja (``popuni_rupe``, #92).
     Izlaz:
         maska uint8, oblik (visina, širina): 255 kandidat za varou, 0 ostalo.
     """
@@ -264,4 +279,8 @@ def maska_kandidata(
         if tijelo.shape != maska.shape:
             raise ValueError(f"Maska tijela {tijelo.shape} nije istog oblika kao slika {maska.shape}.")
         maska[tijelo == 0] = 0  # presjek na kraju: zatvaranje ne smije "izaći" iz tijela
+    if rupe:  # tek poslije presjeka: inače mrlja oko cijele pčele (npr. pozadina) "popuni" cijelo tijelo
+        maska = popuni_rupe(maska)
+        if tijelo is not None:
+            maska[tijelo == 0] = 0
     return maska

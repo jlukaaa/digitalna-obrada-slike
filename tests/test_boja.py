@@ -5,7 +5,8 @@ import numpy as np
 import pytest
 
 from varoa.klasicno.boja import (
-    histereza, histogrami, maska_elipse, maska_kandidata, maska_okvira, medijan_boje, opseg, prag_hsv, rez_kruga,
+    histereza, histogrami, maska_elipse, maska_kandidata, maska_okvira, medijan_boje, opseg, popuni_rupe, prag_hsv,
+    rez_kruga,
     u_hsv, u_opsegu, u_opsegu_kanala,
 )
 from varoa.klasicno.predobrada import ucitaj_postavke
@@ -231,3 +232,20 @@ def test_prag_hsv_preko_nule():
     hsv = np.array([[[2, 100, 100], [175, 100, 100], [90, 100, 100]]], np.uint8)
     m = prag_hsv(hsv, (170, 5), (50, 150), (50, 150))
     assert m.tolist() == [[255, 255, 0]]
+
+
+def test_popuni_rupe_prsten_postaje_disk():
+    m = np.zeros((60, 60), np.uint8)
+    cv2.circle(m, (30, 30), 15, 255, -1)
+    cv2.circle(m, (30, 30), 6, 0, -1)
+    p = popuni_rupe(m)
+    assert m[30, 30] == 0 and p[30, 30] == 255
+    assert p[2, 2] == 0                                   # van mrlje ostaje prazno
+
+
+def test_maska_sa_popunjavanjem_rupa():
+    slika, _ = _slika_sa_elipsom(ose=(14, 13))
+    cv2.ellipse(slika, (75, 150), (6, 5), 0, 0, 360, (240, 230, 240), -1)   # svijetla sredina, van opsega
+    bez = maska_kandidata(slika, otvaranje=0, zatvaranje=0)
+    sa = maska_kandidata(slika, otvaranje=0, zatvaranje=0, rupe=True)
+    assert bez[150, 75] == 0 and sa[150, 75] == 255
