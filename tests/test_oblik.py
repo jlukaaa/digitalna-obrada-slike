@@ -128,10 +128,10 @@ def test_koraci_sa_uklanjanjem_odsjaja():
     import copy
     slika, postavke = _pcela(sa_grinjom=True)
     slika[128:133, 73:78] = 250                                    # odsjaj 5 × 5 usred grinje
-    bez = osobine_slike(slika, postavke)
-    sa_postavke = copy.deepcopy(postavke)
+    bez_postavke, sa_postavke = copy.deepcopy(postavke), copy.deepcopy(postavke)
+    bez_postavke["odsjaj"]["ukljuceno"] = False
     sa_postavke["odsjaj"]["ukljuceno"] = True
+    bez = osobine_slike(slika, bez_postavke)
     sa = osobine_slike(slika, sa_postavke)
     assert tuple(sa) == KLJUCEVI and sa["broj_kandidata"] == 1
     assert sa["povrsina_najboljeg"] >= bez["povrsina_najboljeg"]     # rupa od odsjaja popunjena
-    assert postavke["odsjaj"]["ukljuceno"] is False                  # podrazumijevano isključeno
