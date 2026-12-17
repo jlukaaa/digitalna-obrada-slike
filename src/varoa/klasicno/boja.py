@@ -191,8 +191,9 @@ def maska_kandidata(
     h=(138, 173),
     s=(60, 120),
     v=(66, 198),
-    otvaranje: int = 3,
+    otvaranje: int = 5,
     zatvaranje: int = 5,
+    uslov: np.ndarray | None = None,
 ) -> np.ndarray:
     """Pikseli koji bojom liče na varou: HSV prag → otvaranje → zatvaranje → presjek sa tijelom.
 
@@ -203,6 +204,8 @@ def maska_kandidata(
             Ako je kod H ``od > do``, opseg prelazi preko 0 (npr. (172, 6) = 172–179 i 0–6).
         otvaranje: veličina elementa u px; uklanja raštrkane piksele (0 ili 1 = bez otvaranja).
         zatvaranje: veličina elementa u px; popunjava male rupe, npr. odsjaj na grinji (0 ili 1 = bez).
+        uslov: dodatna maska (> 0 = dozvoljeno), npr. "lokalno tamnije od okoline" (#90); primijeni se
+            odmah poslije HSV praga, prije morfologije. None = bez dodatnog uslova.
     Izlaz:
         maska uint8, oblik (visina, širina): 255 kandidat za varou, 0 ostalo.
     """
@@ -216,6 +219,11 @@ def maska_kandidata(
     else:  # nijansa prelazi preko 0: dva dijela, 0..do i od..179
         maska = cv2.bitwise_or(cv2.inRange(hsv, (0, s_od, v_od), (h_do, s_do, v_do)),
                                cv2.inRange(hsv, (h_od, s_od, v_od), (H_NIVOA - 1, s_do, v_do)))
+
+    if uslov is not None:
+        if uslov.shape != maska.shape:
+            raise ValueError(f"Uslov {uslov.shape} nije istog oblika kao slika {maska.shape}.")
+        maska[uslov == 0] = 0
 
     if otvaranje > 1:
         maska = cv2.morphologyEx(maska, cv2.MORPH_OPEN, _element(otvaranje))
