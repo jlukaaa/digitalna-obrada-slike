@@ -535,3 +535,74 @@ jednu originalnu sliku iz tog modela.
 - Model boje i skora je naučen na 101 grinji sa 100 slika; mjere na trainu su iz unakrsne provjere.
 - Dio mrlja i dalje "curi" u tijelo preko tankih mostova (izrezi u notebooku); morfologija to ne
   rješava bez gubitka grinja.
+
+## 9. Evaluacija klasične grane na val i test dijelu
+
+Issue #66: `notebooks/66_klasicna_grana.ipynb`, `varoa.klasicno.evaluacija` (`skorovi_dijela`,
+`metrike_skora`), rezultati u `results/klasicno_metrike.csv`.
+
+**Pitanje:** koliko dobro klasična obrada slike (boja i oblik) sama prepoznaje varou?
+
+**Metoda:** model iz #92 (sekcija 8) – HSV omjer boje ≥ 0,75, otvaranje 3 px, skor mrlje
+(logistička regresija nad osobinama oblika i boje), skor slike = najveći skor mrlje; "varoa" ako je
+skor slike ≥ 0,98. Maska, model i prag su izabrani na val dijelu u #92; ovdje se ništa ne bira. Za
+poređenje: prvobitna metoda iz #66 – pravougaoni opseg boje (H 138–173, S 60–120, V 66–198, uklanjanje
+odsjaja) i pravila oblika izabrana mrežom postavki na val dijelu (površina ≥ 300 px, odnos osa ≤ 1,8,
+okruglost ≥ 0,4), "varoa" ako je bar jedan kandidat. Test je pokrenut **jednom**, za obje metode.
+
+### Rezultati
+
+| dio | metoda | P | R | F0.5 | F1 | tp | fp | fn | tn | AUC |
+|---|---|---|---|---|---|---|---|---|---|---|
+| val | skor (#92) | 0,964 | 0,573 | 0,848 | 0,719 | 106 | 4 | 79 | 791 | 0,965 |
+| val | pravila (#66) | 0,660 | 0,524 | 0,627 | 0,584 | 97 | 50 | 88 | 745 | – |
+| **test** | **skor (#92)** | **1,000** | **0,544** | **0,856** | 0,705 | 99 | **0** | 83 | 797 | **0,970** |
+| test | pravila (#66) | 0,596 | 0,495 | 0,573 | 0,541 | 90 | 61 | 92 | 736 | – |
+
+- Na testu (979 slika, 182 sa varoom) klasična grana nema **nijednu lažnu uzbunu** i nađe 54 % varoa;
+  F0.5 0,856 je isti kao na val dijelu (0,848), a AUC 0,970 (val 0,965) – rezultat sa val dijela se
+  potvrdio, bez znakova pretjeranog prilagođavanja izboru na val dijelu.
+- Prvobitna metoda na testu ima 61 lažnu uzbunu (P 0,596): poboljšanje iz #92 se potvrdilo i na testu.
+- Preciznost 1,000 ne znači da lažnih uzbuna nikad nema: na val dijelu ih je bilo 4 od 795 slika bez
+  varoe, pa se i na novim slikama mogu očekivati rijetke lažne uzbune.
+
+**Skor na nekoliko pragova (test, samo informacija – prag se ne mijenja poslije testa):**
+
+| prag | P | R | F0.5 | fp | fn |
+|---|---|---|---|---|---|
+| 0,50 | 0,486 | 0,956 | 0,539 | 184 | 8 |
+| 0,70 | 0,618 | 0,934 | 0,663 | 105 | 12 |
+| 0,80 | 0,708 | 0,918 | 0,742 | 69 | 15 |
+| 0,90 | 0,844 | 0,835 | 0,843 | 28 | 30 |
+| 0,95 | 0,957 | 0,736 | 0,903 | 6 | 48 |
+| **0,98** (izabran na val) | **1,000** | **0,544** | **0,856** | **0** | **83** |
+
+Prag 0,95 bi na testu dao veći F0.5 (0,903), ali je prag izabran na val dijelu prije testa (pravilo
+P ≥ 95 % uz najveći odziv) i ne mijenja se na osnovu testa. Za fuziju (#60) je koristan cijeli raspon:
+skor slike je broj 0–1, a ne samo odluka "da/ne".
+
+### Najčešće greške (val dio)
+
+Izrezi po slici (slika, mapa omjera boje, maska, mrlje sa skorom) su lokalni (`putanje.rezultati/66_klasicno/`).
+
+**Promašene varoe (79): maska nađe grinju, ali skor ostane ispod praga.**
+
+- Ni kod jedne promašene varoe razlog nije "nema mrlja": mrlja na grinji postoji, ali je njen skor ispod 0,98.
+- Većina je blizu praga: 30 ima skor 0,95–0,98, 17 između 0,9 i 0,95, 12 između 0,8 i 0,9, 12 između
+  0,5 i 0,8, a samo 8 ispod 0,5. Glavni razlog promašaja je visok prag, koji pravilo P ≥ 95 % traži.
+- Najbolja mrlja promašenih varoa je manja (medijan 249 naspram 370 px kod pogođenih), manje okrugla
+  (0,56 naspram 0,70), tanja (debljina 7,0 naspram 8,8 px) i slabije boje grinje (omjer 1,44 naspram 1,70).
+- Na izrezima se vide tri tipa: **mala ili djelimično vidljiva grinja** (na rubu zatka, između
+  segmenata), **grinja ispod krila ili zamućena** (blijeđa, pa slabija boja i nepravilna mrlja) i
+  **grinja na prsima** (dlakava, tamna okolina, pa se mrlja ponekad spoji sa okolinom).
+
+**Lažne uzbune (4): sve imaju skor 0,99.** Na sve četiri slike pčela ima izrazito roze/ljubičast ton
+cijelog tijela (osvjetljenje ili kamera), pa je dio zatka ili prsa iste boje kao grinja i okruglog
+oblika. Nekoliko od tih mrlja izgleda slično grinji, pa ih vrijedi provjeriti u #59 (provjera oznaka).
+
+### Ograničenja
+
+- Odziv je oko 55 %: klasična grana sama propusti skoro polovinu varoa (uz prag izabran za visoku
+  preciznost); niži prag daje veći odziv uz više lažnih uzbuna (tabela iznad).
+- Greške su opisane na val dijelu; na testu su samo prebrojane.
+- Model (#92) je naučen na 101 grinji sa 100 train slika; roze/ljubičast ton pčele je slabo zastupljen.
