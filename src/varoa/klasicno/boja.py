@@ -12,8 +12,9 @@ Oznaka je pravougaonik ``(x, y, sirina, visina)`` u pikselima slike. U histogram
 pikseli elipse upisane u pravougaonik, jer su grinja i grudvica polena ovalne, a uglovi
 pravougaonika uhvate i tijelo pčele oko njih.
 
-``maska_kandidata`` je prvi korak detekcije: pikseli koji bojom liče na varou, očišćeni
-morfologijom i ograničeni na tijelo pčele. Parametri su u ``configs/klasicno.yaml`` (``boja_varoe``).
+``maska_kandidata`` je prvi korak detekcije: pikseli koji bojom liče na varou (jedan prag ili
+histereza: jezgro + širi opseg povezan sa jezgrom, #92), očišćeni morfologijom i ograničeni na
+tijelo pčele. Parametri su u ``configs/klasicno.yaml`` (``boja_varoe``).
 """
 
 from __future__ import annotations
@@ -185,6 +186,51 @@ def _provjeri_granice(ime: str, granice, najvise: int) -> tuple[int, int]:
     return od, do
 
 
+def prag_hsv(hsv: np.ndarray, h, s, v) -> np.ndarray:
+    """HSV prag (granice uključene): uint8 maska, 255 = u opsegu. Ako je kod H ``od > do``, opseg prelazi preko 0."""
+    h_od, h_do = _provjeri_granice("H", h, H_NIVOA - 1)
+    s_od, s_do = _provjeri_granice("S", s, SV_NIVOA - 1)
+    v_od, v_do = _provjeri_granice("V", v, SV_NIVOA - 1)
+    if h_od <= h_do:
+        return cv2.inRange(hsv, (h_od, s_od, v_od), (h_do, s_do, v_do))
+    # nijansa prelazi preko 0: dva dijela, 0..do i od..179
+    return cv2.bitwise_or(cv2.inRange(hsv, (0, s_od, v_od), (h_do, s_do, v_do)),
+                          cv2.inRange(hsv, (h_od, s_od, v_od), (H_NIVOA - 1, s_do, v_do)))
+
+
+def histereza(jezgro: np.ndarray, siri: np.ndarray) -> np.ndarray:
+    """Dvostruki prag: pikseli jezgra + pikseli šireg opsega povezani sa jezgrom (#92).
+
+    Iz unije jezgra i šireg opsega ostaju samo povezane komponente (8-susjedstvo) koje sadrže bar
+    jedan piksel jezgra, kao kod Canny detektora ivica. Dio tijela iste boje kao rub grinje ostaje
+    van maske ako ne dodiruje jezgro.
+
+    Ulaz:
+        jezgro, siri: maske istog oblika (> 0 = u opsegu).
+    Izlaz:
+        uint8 maska, 255 = u masci.
+    """
+    if jezgro.shape != siri.shape:
+        raise ValueError(f"Jezgro {jezgro.shape} i širi opseg {siri.shape} nisu istog oblika.")
+    unija = ((jezgro > 0) | (siri > 0)).astype(np.uint8)
+    _, oznake = cv2.connectedComponents(unija, connectivity=8)
+    zadrzane = np.unique(oznake[jezgro > 0])
+    return np.where(np.isin(oznake, zadrzane[zadrzane > 0]), 255, 0).astype(np.uint8)
+
+
+def popuni_rupe(maska: np.ndarray) -> np.ndarray:
+    """Popuni rupe unutar mrlja (#92): sve što je potpuno okruženo maskom postaje dio maske.
+
+    Npr. svijetla sredina grinje (odsjaj, najsvjetliji dio leđa) koju prag ne uhvati, a rub grinje
+    je uhvaćen. Izlaz: uint8, 255 = maska.
+    """
+    m = (maska > 0).astype(np.uint8)
+    konture, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    rezultat = np.zeros_like(m)
+    cv2.drawContours(rezultat, konture, -1, 255, -1)
+    return rezultat
+
+
 def maska_kandidata(
     slika: np.ndarray,
     tijelo: np.ndarray | None = None,
@@ -194,6 +240,8 @@ def maska_kandidata(
     otvaranje: int = 5,
     zatvaranje: int = 5,
     uslov: np.ndarray | None = None,
+    siri: dict | None = None,
+    rupe: bool = False,
 ) -> np.ndarray:
     """Pikseli koji bojom liče na varou: HSV prag → otvaranje → zatvaranje → presjek sa tijelom.
 
@@ -206,19 +254,16 @@ def maska_kandidata(
         zatvaranje: veličina elementa u px; popunjava male rupe, npr. odsjaj na grinji (0 ili 1 = bez).
         uslov: dodatna maska (> 0 = dozvoljeno), npr. "lokalno tamnije od okoline" (#90); primijeni se
             odmah poslije HSV praga, prije morfologije. None = bez dodatnog uslova.
+        siri: širi opseg za histerezu (#92), {"h", "s", "v"} kao gore; tada je (h, s, v) jezgro, a
+            pikseli šireg opsega ulaze samo ako su povezani sa jezgrom (``histereza``). None = jedan prag.
+        rupe: True = poslije zatvaranja popuni rupe unutar mrlja (``popuni_rupe``, #92).
     Izlaz:
         maska uint8, oblik (visina, širina): 255 kandidat za varou, 0 ostalo.
     """
-    h_od, h_do = _provjeri_granice("H", h, H_NIVOA - 1)
-    s_od, s_do = _provjeri_granice("S", s, SV_NIVOA - 1)
-    v_od, v_do = _provjeri_granice("V", v, SV_NIVOA - 1)
-
     hsv = u_hsv(slika)
-    if h_od <= h_do:
-        maska = cv2.inRange(hsv, (h_od, s_od, v_od), (h_do, s_do, v_do))
-    else:  # nijansa prelazi preko 0: dva dijela, 0..do i od..179
-        maska = cv2.bitwise_or(cv2.inRange(hsv, (0, s_od, v_od), (h_do, s_do, v_do)),
-                               cv2.inRange(hsv, (h_od, s_od, v_od), (H_NIVOA - 1, s_do, v_do)))
+    maska = prag_hsv(hsv, h, s, v)
+    if siri is not None:
+        maska = histereza(maska, prag_hsv(hsv, siri["h"], siri["s"], siri["v"]))
 
     if uslov is not None:
         if uslov.shape != maska.shape:
@@ -234,4 +279,8 @@ def maska_kandidata(
         if tijelo.shape != maska.shape:
             raise ValueError(f"Maska tijela {tijelo.shape} nije istog oblika kao slika {maska.shape}.")
         maska[tijelo == 0] = 0  # presjek na kraju: zatvaranje ne smije "izaći" iz tijela
+    if rupe:  # tek poslije presjeka: inače mrlja oko cijele pčele (npr. pozadina) "popuni" cijelo tijelo
+        maska = popuni_rupe(maska)
+        if tijelo is not None:
+            maska[tijelo == 0] = 0
     return maska

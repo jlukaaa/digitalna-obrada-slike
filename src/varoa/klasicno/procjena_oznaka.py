@@ -19,7 +19,7 @@ import cv2
 import numpy as np
 import pandas as pd
 
-from varoa.klasicno.boja import maska_elipse
+from varoa.klasicno.boja import maska_elipse, maska_okvira
 from varoa.klasicno.oblik import najbolji, prolazi
 from varoa.klasicno.oznacavanje import FAJL, FOLDER, OZNACENO, ucitaj_oznake
 from varoa.podaci.priprema import FAJL_PODJELE
@@ -80,6 +80,37 @@ def pripisi_mrlje(lista: list[dict], oblik: tuple[int, int], okviri, vrsta_slike
 def pokrivenost(maska: np.ndarray, okviri) -> list[float]:
     """Za svaki označeni pravougaonik: udio piksela upisane elipse koje maska pokrije (0–1)."""
     return [float((maska[maska_elipse(maska.shape, o)] > 0).mean()) for o in okviri]
+
+
+def kvalitet_grinja(maska: np.ndarray, okviri) -> list[tuple[float, float]]:
+    """Za svaku označenu grinju: (pokrivenost, omjer mrlje i elipse) (#92).
+
+    - pokrivenost: udio piksela elipse grinje koje maska pokrije (0–1);
+    - omjer: površina svih mrlja maske koje dodiruju elipsu podijeljena sa površinom elipse
+      (≈ 1 mrlja je grinja; > 1 oreol ili spojeno sa tijelom; 0 = maska ne dodiruje grinju).
+    """
+    m = (maska > 0).astype(np.uint8)
+    _, oznake, stat, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    rezultat = []
+    for o in okviri:
+        elipsa = maska_elipse(m.shape, o)
+        povrsina = int(elipsa.sum())
+        if povrsina == 0:
+            rezultat.append((0.0, 0.0))
+            continue
+        dodiruju = set(np.unique(oznake[elipsa & (m > 0)])) - {0}
+        rezultat.append((float(m[elipsa].mean()),
+                         float(sum(stat[i, cv2.CC_STAT_AREA] for i in dodiruju) / povrsina)))
+    return rezultat
+
+
+def lazne_mrlje(maska: np.ndarray, min_povrsina: int = 150, iskljuci=None) -> int:
+    """Broj mrlja maske velikih bar ``min_povrsina`` px van označenih pravougaonika ``iskljuci`` (#92)."""
+    m = maska > 0
+    if iskljuci is not None and len(iskljuci):
+        m = m & ~maska_okvira(m.shape, iskljuci)
+    _, _, stat, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
+    return int((stat[1:, cv2.CC_STAT_AREA] >= min_povrsina).sum())
 
 
 def rezime(slike: list[tuple[str, list[tuple[dict, str]]]], filter_oblika: dict | None,

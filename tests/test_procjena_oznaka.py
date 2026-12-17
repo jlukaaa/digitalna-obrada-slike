@@ -9,7 +9,8 @@ import pytest
 from varoa.klasicno.oblik import mrlje
 from varoa.klasicno.oznacavanje import FAJL, FOLDER, dodaj_oznake, redovi_slike
 from varoa.klasicno.procjena_oznaka import (
-    GRINJA, POLEN, TIJELO, auc, pokrivenost, pripisi_mrlje, rezime, ucitaj_oznacene_train,
+    GRINJA, POLEN, TIJELO, auc, kvalitet_grinja, lazne_mrlje, pokrivenost, pripisi_mrlje, rezime,
+    ucitaj_oznacene_train,
 )
 
 
@@ -93,3 +94,24 @@ def test_pokrivenost():
     p = pokrivenost(maska, [(10, 10, 20, 20), (40, 40, 20, 20), (70, 70, 20, 20)])
     assert p[0] == 1.0 and p[2] == 0.0
     assert p[1] == pytest.approx(0.5, abs=0.05)
+
+
+# ---------- kvalitet maske (#92) ----------
+
+def test_kvalitet_grinje_pokrivena_i_spojena():
+    # grinja 1: krug tačno na elipsi; grinja 2: spojena sa velikim pravougaonikom (tijelo)
+    maska = _maska_sa_krugovima(((50, 50), 12))
+    maska[130:190, 100:190] = 255
+    k = kvalitet_grinja(maska, [(38, 38, 24, 24), (138, 138, 24, 24)])
+    assert k[0][0] > 0.95 and 0.9 < k[0][1] < 1.2
+    assert k[1][0] == 1.0 and k[1][1] > 5
+
+
+def test_kvalitet_grinje_bez_maske():
+    assert kvalitet_grinja(np.zeros((100, 100), np.uint8), [(10, 10, 20, 20)]) == [(0.0, 0.0)]
+
+
+def test_lazne_mrlje_broji_velike_van_oznaka():
+    maska = _maska_sa_krugovima(((50, 50), 12), ((150, 150), 12), ((150, 40), 4))
+    assert lazne_mrlje(maska, 150) == 2                       # mali krug (≈ 50 px) se ne broji
+    assert lazne_mrlje(maska, 150, iskljuci=[(38, 38, 24, 24)]) == 1

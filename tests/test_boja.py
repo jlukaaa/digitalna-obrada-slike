@@ -5,8 +5,9 @@ import numpy as np
 import pytest
 
 from varoa.klasicno.boja import (
-    histogrami, maska_elipse, maska_kandidata, maska_okvira, medijan_boje, opseg, rez_kruga, u_hsv,
-    u_opsegu, u_opsegu_kanala,
+    histereza, histogrami, maska_elipse, maska_kandidata, maska_okvira, medijan_boje, opseg, popuni_rupe, prag_hsv,
+    rez_kruga,
+    u_hsv, u_opsegu, u_opsegu_kanala,
 )
 from varoa.klasicno.predobrada import ucitaj_postavke
 
@@ -182,3 +183,69 @@ def test_pogresni_ulazi():
         maska_kandidata(slika, h=(150, 200))                 # H ide samo do 179
     with pytest.raises(ValueError):
         maska_kandidata(slika, tijelo=np.zeros((10, 10), dtype=np.uint8))
+
+
+# ---------- histereza (#92) ----------
+
+def test_histereza_zadrzi_samo_povezano_sa_jezgrom():
+    jezgro = np.zeros((50, 50), np.uint8)
+    siri = np.zeros((50, 50), np.uint8)
+    jezgro[20:24, 20:24] = 255
+    siri[15:30, 15:30] = 255          # oko jezgra: ostaje
+    siri[40:45, 40:45] = 255          # odvojeno od jezgra: ispada
+    m = histereza(jezgro, siri)
+    assert m[16, 16] == 255 and m[22, 22] == 255
+    assert m[42, 42] == 0
+
+
+def test_histereza_jezgro_uvijek_ostaje():
+    jezgro = np.zeros((20, 20), np.uint8)
+    jezgro[5, 5] = 255
+    m = histereza(jezgro, np.zeros_like(jezgro))
+    assert m[5, 5] == 255 and m.sum() == 255
+
+
+def test_histereza_razliciti_oblici_greska():
+    with pytest.raises(ValueError):
+        histereza(np.zeros((5, 5), np.uint8), np.zeros((6, 5), np.uint8))
+
+
+def test_maska_sa_histerezom_hvata_zasicenu_sredinu():
+    # rub grinje u sadašnjem opsegu (jezgro), sredina zasićenija (S 135): bez histereze rupa, sa njom puna
+    slika, elipsa = _slika_sa_elipsom(ose=(14, 13))
+    cv2.ellipse(slika, (75, 150), (8, 7), 0, 0, 360, _rgb(165, 135, 110), -1)
+    bez = maska_kandidata(slika, otvaranje=0, zatvaranje=0)
+    sa = maska_kandidata(slika, otvaranje=0, zatvaranje=0, siri={"h": (138, 179), "s": (45, 150), "v": (40, 198)})
+    assert bez[150, 75] == 0 and sa[150, 75] == 255
+    assert (sa[~elipsa] == 0).all()
+
+
+def test_maska_sa_histerezom_ne_uzima_odvojenu_boju():
+    # mrlja samo u širem opsegu, bez jezgra: ne ulazi
+    slika = np.full((300, 150, 3), SIVA, dtype=np.uint8)
+    cv2.ellipse(slika, (75, 150), (12, 11), 0, 0, 360, _rgb(165, 135, 110), -1)
+    sa = maska_kandidata(slika, otvaranje=0, zatvaranje=0, siri={"h": (138, 179), "s": (45, 150), "v": (40, 198)})
+    assert sa.max() == 0
+
+
+def test_prag_hsv_preko_nule():
+    hsv = np.array([[[2, 100, 100], [175, 100, 100], [90, 100, 100]]], np.uint8)
+    m = prag_hsv(hsv, (170, 5), (50, 150), (50, 150))
+    assert m.tolist() == [[255, 255, 0]]
+
+
+def test_popuni_rupe_prsten_postaje_disk():
+    m = np.zeros((60, 60), np.uint8)
+    cv2.circle(m, (30, 30), 15, 255, -1)
+    cv2.circle(m, (30, 30), 6, 0, -1)
+    p = popuni_rupe(m)
+    assert m[30, 30] == 0 and p[30, 30] == 255
+    assert p[2, 2] == 0                                   # van mrlje ostaje prazno
+
+
+def test_maska_sa_popunjavanjem_rupa():
+    slika, _ = _slika_sa_elipsom(ose=(14, 13))
+    cv2.ellipse(slika, (75, 150), (6, 5), 0, 0, 360, (240, 230, 240), -1)   # svijetla sredina, van opsega
+    bez = maska_kandidata(slika, otvaranje=0, zatvaranje=0)
+    sa = maska_kandidata(slika, otvaranje=0, zatvaranje=0, rupe=True)
+    assert bez[150, 75] == 0 and sa[150, 75] == 255

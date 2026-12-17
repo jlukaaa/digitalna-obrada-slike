@@ -26,7 +26,15 @@ boja_varoe:                             # maska_kandidata; opseg iz #51 (5.–95
   otvaranje: 5                          # px, eliptični element; uklanja raštrkane piksele; 3 → 5 (#54, manje lažnih mrlja)
   zatvaranje: 5                         # px; popunjava male rupe u grinji (odsjaj)
 
-oblik:                                  # kandidati (#54); granice izmjerene na 30 grinja iz #51 (train)
-  min_povrsina: 200                     # px; manje mrlje su lažne (gubi se 1 grinja od 30, mrlja 44 px)
-  max_povrsina: 3100                    # px; 1,25 × najveća mrlja grinje (2464 px)
-  max_odnos_osa: 3.5                    # duža / kraća osa; labavo: grinja u maski nije okrugla (#54)
+oblik:                                  # kandidati; izabrano na val dijelu (#66): najveći F0.5 (P ≥ 95 % nije dostižno)
+  min_povrsina: 300                     # px (#54: 200, granica iz 30 grinja)
+  max_povrsina: 3100                    # px; 1,25 × najveća mrlja grinje (2464 px, #54)
+  max_odnos_osa: 1.8                    # duža / kraća osa (#54: 3.5)
+  min_okruglost: 0.4                    # 4πA/O² (#90: 0 = bez uslova)
+
+odsjaj:                                 # uklanjanje odsjaja prije maske boje (#90): white top-hat + inpainting
+  ukljuceno: true                       # izabrano na val dijelu (#66)
+  element: 9                            # px; odsjaji uži od elementa
+  prag: 30                              # koliko nivoa svjetline iznad okoline
+  max_s: 60                             # odsjaj je blijed (zasićenost ispod ovoga)
+  poluprecnik: 3                        # px; okolina za popunjavanje (cv2.inpaint, Telea)
