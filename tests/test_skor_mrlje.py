@@ -6,7 +6,8 @@ import pytest
 
 from varoa.klasicno.histogram_boje import napravi_model, u_prostor
 from varoa.klasicno.skor_mrlje import (
-    OSOBINE, nauci_skor, osobine_mrlja, skor, skor_slike, skor_slike_iz_mrlja, snimi_model, u_matricu, ucitaj_model,
+    OSOBINE, koraci_skora, nauci_skor, osobine_mrlja, skor, skor_slike, skor_slike_iz_mrlja, snimi_model, u_matricu,
+    ucitaj_model,
 )
 
 
@@ -107,3 +108,7 @@ def test_snimi_ucitaj_i_skor_slike(tmp_path):
     assert kutija["maska"]["kutija"]["h"] == [160, 179]
     assert skor_slike(bez_grinje, postavke, kutija) == 0.0
     assert skor_slike(slika, postavke, kutija) > 0.9
+
+    k = koraci_skora(slika, postavke, kutija)
+    assert k["skor"] == skor_slike(slika, postavke, kutija) == max(m["skor"] for m in k["mrlje"])
+    assert k["maska"].shape == k["omjer"].shape == k["tijelo"].shape == slika.shape[:2]

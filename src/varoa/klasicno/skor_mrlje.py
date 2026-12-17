@@ -155,9 +155,13 @@ def ucitaj_model(fajl: Path) -> dict:
     return podaci
 
 
-def skor_slike(slika: np.ndarray, postavke: dict, model: dict) -> float:
-    """Skor varoe 0–1 za originalnu RGB sliku: normalizacija → tijelo → odsjaj → omjer boje → maska →
-    mrlje → najveći skor mrlje. ``postavke`` = configs/klasicno.yaml, ``model`` iz ``ucitaj_model``."""
+def koraci_skora(slika: np.ndarray, postavke: dict, model: dict) -> dict:
+    """Svi međukoraci niza za jednu originalnu RGB sliku (za prikaz i dijagnozu grešaka).
+
+    Izlaz:
+        {"normalizovana" (poslije uklanjanja odsjaja, ako je uključeno), "tijelo", "omjer", "maska",
+        "mrlje" (osobine + "skor" za svaku), "skor" (slike)}.
+    """
     from varoa.klasicno.lokalni_izgled import ukloni_odsjaj
     from varoa.klasicno.predobrada import normalizuj
     from varoa.klasicno.tijelo import maska_tijela
@@ -178,4 +182,15 @@ def skor_slike(slika: np.ndarray, postavke: dict, model: dict) -> float:
     else:
         maska = maska_iz_omjera(omjer, m["prag_omjera"], tijelo, otvaranje=m["otvaranje"],
                                 zatvaranje=m["zatvaranje"])
-    return skor_slike_iz_mrlja(osobine_mrlja(maska, omjer), model["skor"])
+    lista = osobine_mrlja(maska, omjer)
+    skorovi = skor(u_matricu(lista), model["skor"]) if lista else np.zeros(0)
+    for mrlja, s_ in zip(lista, skorovi):
+        mrlja["skor"] = float(s_)
+    return {"normalizovana": normalizovana, "tijelo": tijelo, "omjer": omjer, "maska": maska, "mrlje": lista,
+            "skor": float(skorovi.max()) if len(skorovi) else 0.0}
+
+
+def skor_slike(slika: np.ndarray, postavke: dict, model: dict) -> float:
+    """Skor varoe 0–1 za originalnu RGB sliku: normalizacija → tijelo → odsjaj → omjer boje → maska →
+    mrlje → najveći skor mrlje. ``postavke`` = configs/klasicno.yaml, ``model`` iz ``ucitaj_model``."""
+    return koraci_skora(slika, postavke, model)["skor"]
