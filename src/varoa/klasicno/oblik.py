@@ -129,8 +129,10 @@ def koraci(slika: np.ndarray, postavke: dict | None = None) -> dict:
         postavke: cijeli ``configs/klasicno.yaml``; None = učitaj.
     Izlaz:
         {"normalizovana", "tijelo", "boja" (maska kandidata po boji), "kandidati" (lista)}.
+        Ako je ``odsjaj.ukljuceno``, maska boje se pravi na slici bez odsjaja (``ukloni_odsjaj``).
     """
     from varoa.klasicno.boja import maska_kandidata
+    from varoa.klasicno.lokalni_izgled import ukloni_odsjaj
     from varoa.klasicno.predobrada import normalizuj, ucitaj_postavke
     from varoa.klasicno.tijelo import maska_tijela
 
@@ -141,7 +143,11 @@ def koraci(slika: np.ndarray, postavke: dict | None = None) -> dict:
 
     normalizovana = normalizuj(slika, norm)
     tijelo = maska_tijela(normalizovana, norm["referenca_pozadine"], **postavke["maska_tijela"])
-    boja = maska_kandidata(normalizovana, tijelo, **postavke["boja_varoe"])
+    za_boju = normalizovana
+    odsjaj = postavke.get("odsjaj") or {}
+    if odsjaj.get("ukljuceno"):
+        za_boju = ukloni_odsjaj(normalizovana, **{k: v for k, v in odsjaj.items() if k != "ukljuceno"})
+    boja = maska_kandidata(za_boju, tijelo, **postavke["boja_varoe"])
     return {"normalizovana": normalizovana, "tijelo": tijelo, "boja": boja,
             "kandidati": kandidati(boja, **oblik)}
 
@@ -161,11 +167,19 @@ def osobine_slike(slika: np.ndarray, postavke: dict | None = None) -> dict:
         from varoa.klasicno.predobrada import ucitaj_postavke
         postavke = ucitaj_postavke()
     k = koraci(slika, postavke)
-    tijelo_px = int((k["tijelo"] > 0).sum())
-    boja_px = int((k["boja"] > 0).sum())
-    naj = najbolji(k["kandidati"])
+    return osobine_iz_kandidata(k["kandidati"], int((k["boja"] > 0).sum()), int((k["tijelo"] > 0).sum()))
+
+
+def osobine_iz_kandidata(lista: list[dict], boja_px: int, tijelo_px: int) -> dict:
+    """Brojevi za fuziju iz već nađenih kandidata (isti ključevi kao ``osobine_slike``).
+
+    Ulaz:
+        lista: kandidati koji su prošli filter oblika.
+        boja_px: pikseli maske boje (prije filtera oblika); tijelo_px: pikseli maske tijela.
+    """
+    naj = najbolji(lista)
     return {
-        "broj_kandidata": len(k["kandidati"]),
+        "broj_kandidata": len(lista),
         "povrsina_najboljeg": naj["povrsina"] if naj else 0,
         "okruglost_najboljeg": round(naj["okruglost"], 4) if naj else 0.0,
         "udio_boje_varoe": round(boja_px / tijelo_px, 6) if tijelo_px else 0.0,

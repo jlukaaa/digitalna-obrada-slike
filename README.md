@@ -17,8 +17,8 @@ neuronska mreža služi kao poređenje i kao dio konačne odluke.
 Slika pčele prolazi kroz dvije grane:
 
 - **Klasična obrada slike (glavna metoda):** normalizacija osvjetljenja i boje → maska tijela
-  pčele → kandidati za varou po boji (HSV prag i morfologija) → osobine oblika kandidata
-  (površina, okruglost, elipsa).
+  pčele → kandidati za varou po boji (mapa boje iz omjera histograma grinje i tijela, morfologija)
+  → osobine kandidata (površina, okruglost, konveksnost, boja…) → skor mrlje 0–1 (#92).
 - **Neuronska mreža (poređenje):** pretrenirani ResNet18, dotreniran na našem skupu, daje
   vjerovatnoću varoe za cijelu pčelu.
 
@@ -50,7 +50,7 @@ digitalna-obrada-slike/
 ├── src/varoa/                  paket projekta
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
-│   ├── klasicno/               ✅ normalizacija, maska tijela, maska kandidata po boji, oblik kandidata
+│   ├── klasicno/               ✅ normalizacija, maska tijela, maska kandidata po boji, oblik kandidata, skor mrlje
 │   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje, Grad-CAM
 │   ├── metrike.py              ✅ preciznost, odziv, F0.5 – iste za sve metode
 │   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)

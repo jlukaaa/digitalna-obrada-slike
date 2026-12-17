@@ -111,7 +111,7 @@ def test_osobine_slike_sa_grinjom():
 
 def test_parametri_iz_konfiguracije():
     oblik = ucitaj_postavke()["oblik"]
-    assert set(oblik) == {"min_povrsina", "max_povrsina", "max_odnos_osa"}
+    assert set(oblik) == {"min_povrsina", "max_povrsina", "max_odnos_osa", "min_okruglost"}
     assert 0 < oblik["min_povrsina"] < oblik["max_povrsina"]
     assert oblik["max_odnos_osa"] >= 1
 
@@ -122,3 +122,16 @@ def test_min_okruglost():
     stroge = kandidati(maska, min_povrsina=100, max_povrsina=3000, max_odnos_osa=10, min_okruglost=0.6)
     assert len(sve) == 2 and len(stroge) == 1
     assert stroge[0]["centar"] == pytest.approx((40, 40), abs=1)
+
+
+def test_koraci_sa_uklanjanjem_odsjaja():
+    import copy
+    slika, postavke = _pcela(sa_grinjom=True)
+    slika[128:133, 73:78] = 250                                    # odsjaj 5 × 5 usred grinje
+    bez_postavke, sa_postavke = copy.deepcopy(postavke), copy.deepcopy(postavke)
+    bez_postavke["odsjaj"]["ukljuceno"] = False
+    sa_postavke["odsjaj"]["ukljuceno"] = True
+    bez = osobine_slike(slika, bez_postavke)
+    sa = osobine_slike(slika, sa_postavke)
+    assert tuple(sa) == KLJUCEVI and sa["broj_kandidata"] == 1
+    assert sa["povrsina_najboljeg"] >= bez["povrsina_najboljeg"]     # rupa od odsjaja popunjena
