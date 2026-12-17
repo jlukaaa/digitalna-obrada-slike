@@ -36,6 +36,39 @@ def cnn_po_slici(model, meta: dict, korijen: Path, dio: str, uredjaj: str = "cpu
     imena = [Path(putanja).name for putanja, _ in skup.samples]
     return pd.DataFrame({"ime": imena, "oznaka": oznake, "p_cnn": p})
 
+def klasicno_po_slici(korijen: Path, dio: str, postavke: dict, model_k: dict,
+                      napredak: bool = True) -> pd.DataFrame:
+    """Skor varoe iz klasične grane (#92) za svaku sliku jednog dijela.
+
+    Ulaz:
+        korijen: putanje["dataset"]; dio: "val" (test samo jednom, na kraju).
+        postavke: configs/klasicno.yaml; model_k: iz ``skor_mrlje.ucitaj_model``.
+    Izlaz:
+        tabela sa kolonama ime, skor_klasicno – redom kao u podjela.csv.
+    """
+    from tqdm import tqdm
+
+    from varoa.klasicno.evaluacija import slike_dijela, ucitaj_sliku
+    from varoa.klasicno.skor_mrlje import skor_slike
+
+    redovi = []
+    for ime, klasa in tqdm(slike_dijela(korijen, dio), desc="klasično", disable=not napredak):
+        slika = ucitaj_sliku(korijen, dio, klasa, ime)
+        redovi.append({"ime": ime, "skor_klasicno": skor_slike(slika, postavke, model_k)})
+    return pd.DataFrame(redovi)
+
+
+def spoji(cnn: pd.DataFrame, klasicno: pd.DataFrame) -> pd.DataFrame:
+    """Jedna tabela po slici: ime, oznaka, p_cnn, skor_klasicno.
+
+    Greška ako neka slika nedostaje u jednoj od tabela ili se ponavlja.
+    """
+    tabela = cnn.merge(klasicno, on="ime", how="inner", validate="one_to_one")
+    if len(tabela) != len(cnn) or len(tabela) != len(klasicno):
+        raise ValueError(f"Tabele se ne poklapaju: CNN {len(cnn)}, klasično {len(klasicno)}, "
+                         f"zajedno {len(tabela)}.")
+    return tabela
+
 def pravilo_i(tabela: pd.DataFrame, prag_cnn: float, min_kandidata: int = 1) -> pd.Series:
     """Uzbuna (1) samo ako se obje grane slože: CNN kaže varoa I klasična grana nađe kandidata.
 
