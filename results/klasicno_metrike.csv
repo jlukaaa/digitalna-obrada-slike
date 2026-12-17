@@ -1,0 +1,5 @@
+dio,metoda,prag,tp,fp,fn,tn,preciznost,odziv,f05,f1,auc
+val,"skor (#92): #92: HSV ≥ 0.75, otv. 3, skor mrlje (logistička regresija), prag izabran na val dijelu; prag 0.98",0.98,106,4,79,791,0.9636,0.573,0.848,0.7186,0.9651
+val,"pravila (#66): opseg boje H [138, 173], S [60, 120], V [66, 198]; površina ≥ 300 px, odnos osa ≤ 1.8, okruglost ≥ 0.4; bar 1 kandidat",1.0,97,50,88,745,0.6599,0.5243,0.6274,0.5843,
+test,"skor (#92): #92: HSV ≥ 0.75, otv. 3, skor mrlje (logistička regresija), prag izabran na val dijelu; prag 0.98",0.98,99,0,83,797,1.0,0.544,0.8564,0.7046,0.9698
+test,"pravila (#66): opseg boje H [138, 173], S [60, 120], V [66, 198]; površina ≥ 300 px, odnos osa ≤ 1.8, okruglost ≥ 0.4; bar 1 kandidat",1.0,90,61,92,736,0.596,0.4945,0.5725,0.5405,
