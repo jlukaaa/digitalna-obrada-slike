@@ -88,15 +88,23 @@ def pravilo_i(tabela: pd.DataFrame, prag_cnn: float, prag_klasicno: float) -> pd
 VAROA, NEMA, PROVJERI = "varoa", "nema varoe", "provjeri ručno"
 
 
-def odluka(tabela: pd.DataFrame, prag_cnn: float, prag_klasicno: float) -> pd.Series:
+def odluka(tabela: pd.DataFrame, prag_cnn: float, prag_klasicno: float,
+           prag_sigurnog_cnn: float | None = None) -> pd.Series:
     """Tri odgovora: "varoa" kad se obje grane slože da jeste, "nema varoe" kad se slože da nije,
     a "provjeri ručno" kad se ne slažu.
+
+    prag_sigurnog_cnn: ako je zadan, CNN ≥ tog praga je "varoa" i kad klasika kaže ne
+        (samo u tom smjeru). None = isključeno (čista varijanta B).
     """
+    if prag_sigurnog_cnn is not None and prag_sigurnog_cnn < prag_cnn:
+        raise ValueError("prag_sigurnog_cnn mora biti ≥ prag_cnn.")
     cnn_kaze = tabela["p_cnn"] >= prag_cnn
     klasicno_kaze = tabela["skor_klasicno"] >= prag_klasicno
     rezultat = pd.Series(PROVJERI, index=tabela.index)
     rezultat[cnn_kaze & klasicno_kaze] = VAROA
     rezultat[~cnn_kaze & ~klasicno_kaze] = NEMA
+    if prag_sigurnog_cnn is not None:
+        rezultat[tabela["p_cnn"] >= prag_sigurnog_cnn] = VAROA
     return rezultat
 
 

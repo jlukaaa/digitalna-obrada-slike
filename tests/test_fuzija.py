@@ -72,3 +72,14 @@ def test_prag_slaganja():
     prag = prag_slaganja(t, 0.5, [0.35, 0.45, 0.55, 0.65, 0.75])
     assert prag == 0.55
     assert (odluka(t, 0.5, prag) == PROVJERI).sum() == 0
+
+def test_odluka_siguran_cnn():
+    # CNN 0.99 i 0.8, klasika ne → bez pravila obje "provjeri", sa pravilom 0.95 samo prva "varoa"
+    t = pd.DataFrame({"p_cnn": [0.99, 0.8, 0.1], "skor_klasicno": [0.2, 0.2, 0.9]})
+    assert odluka(t, 0.5, 0.5).tolist() == [PROVJERI, PROVJERI, PROVJERI]
+    assert odluka(t, 0.5, 0.5, prag_sigurnog_cnn=0.95).tolist() == [VAROA, PROVJERI, PROVJERI]
+
+def test_odluka_siguran_cnn_ispod_praga_greska():
+    t = pd.DataFrame({"p_cnn": [0.9], "skor_klasicno": [0.2]})
+    with pytest.raises(ValueError, match="prag_sigurnog_cnn"):
+        odluka(t, 0.7, 0.5, prag_sigurnog_cnn=0.6)
