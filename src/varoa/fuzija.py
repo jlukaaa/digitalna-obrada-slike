@@ -40,23 +40,15 @@ def klasicno_po_slici(korijen: Path, dio: str, postavke: dict, model_k: dict,
                       napredak: bool = True) -> pd.DataFrame:
     """Skor varoe iz klasične grane (#92) za svaku sliku jednog dijela.
 
-    Ulaz:
-        korijen: putanje["dataset"]; dio: "val" (test samo jednom, na kraju).
-        postavke: configs/klasicno.yaml; model_k: iz ``skor_mrlje.ucitaj_model``.
+    Koristi ``klasicno.evaluacija.skorovi_dijela`` (#66), samo preimenuje kolonu za fuziju.
+
     Izlaz:
-        tabela sa kolonama ime, skor_klasicno – redom kao u podjela.csv.
+        tabela sa kolonama ime, skor_klasicno.
     """
-    from tqdm import tqdm
+    from varoa.klasicno.evaluacija import skorovi_dijela
 
-    from varoa.klasicno.evaluacija import slike_dijela, ucitaj_sliku
-    from varoa.klasicno.skor_mrlje import skor_slike
-
-    redovi = []
-    for ime, klasa in tqdm(slike_dijela(korijen, dio), desc="klasično", disable=not napredak):
-        slika = ucitaj_sliku(korijen, dio, klasa, ime)
-        redovi.append({"ime": ime, "skor_klasicno": skor_slike(slika, postavke, model_k)})
-    return pd.DataFrame(redovi)
-
+    t = skorovi_dijela(korijen, dio, model_k, postavke, napredak=napredak)
+    return t[["ime", "skor"]].rename(columns={"skor": "skor_klasicno"})
 
 def spoji(cnn: pd.DataFrame, klasicno: pd.DataFrame) -> pd.DataFrame:
     """Jedna tabela po slici: ime, oznaka, p_cnn, skor_klasicno.
