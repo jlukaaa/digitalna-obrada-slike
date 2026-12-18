@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pandas as pd
 
+import numpy as np
+
 
 FOLDER = "60_fuzija"          # u putanje.rezultati, van repoa (tabele sadrže imena slika)
 
@@ -61,18 +63,26 @@ def spoji(cnn: pd.DataFrame, klasicno: pd.DataFrame) -> pd.DataFrame:
                          f"zajedno {len(tabela)}.")
     return tabela
 
-def pravilo_i(tabela: pd.DataFrame, prag_cnn: float, min_kandidata: int = 1) -> pd.Series:
-    """Uzbuna (1) samo ako se obje grane slože: CNN kaže varoa I klasična grana nađe kandidata.
+def prag_potvrde(tabela: pd.DataFrame, min_odziv: float = 0.95) -> float:
+    """Najviši prag klasične grane pri kojem ona sama zadrži bar ``min_odziv`` varoa (bira se na val dijelu).
 
-    Ulaz:
-        tabela: kolone ``p_cnn`` i ``broj_kandidata`` (iz #66).
-        prag_cnn: prag CNN-a (meta["prag"]); granica uključena, isto kao u metrike.py.
-        min_kandidata: koliko kandidata klasična grana mora naći.
-    Izlaz:
-        0/1 za svaku sliku.
+    U fuziji klasična grana služi kao potvrda: "na slici postoji mrlja koja liči na grinju".
+    Prag se ne bira po najvećem odzivu fuzije (to bi dalo prag 0, tj. ignorisalo klasičnu granu).
+    """
+    skorovi = np.sort(tabela.loc[tabela["oznaka"] == 1, "skor_klasicno"].to_numpy())
+    if len(skorovi) == 0:
+        raise ValueError("Nema slika sa varoom: prag potvrde se ne može izabrati.")
+    smije_izgubiti = int(np.floor((1 - min_odziv) * len(skorovi)))
+    return float(skorovi[smije_izgubiti])
+
+
+def pravilo_i(tabela: pd.DataFrame, prag_cnn: float, prag_klasicno: float) -> pd.Series:
+    """Uzbuna (1) samo ako se obje grane slože: CNN kaže varoa I skor klasične grane je dovoljno visok.
+
+    Granice su uključene (≥), isto kao u metrike.py.
     """
     cnn_kaze = tabela["p_cnn"] >= prag_cnn
-    klasicno_kaze = tabela["broj_kandidata"] >= min_kandidata
+    klasicno_kaze = tabela["skor_klasicno"] >= prag_klasicno
     return (cnn_kaze & klasicno_kaze).astype(int)
 
 

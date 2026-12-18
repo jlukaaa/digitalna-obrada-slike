@@ -1,24 +1,36 @@
 """Testovi fuzije – umjetni podaci i netrenirani model, bez pravih slika."""
 
 import pandas as pd
+import pytest
 from PIL import Image
 
-from varoa.fuzija import cnn_po_slici, pravilo_i
+from varoa.fuzija import cnn_po_slici, prag_potvrde, pravilo_i
 
 
 def test_pravilo_i():
-    t = pd.DataFrame({"p_cnn": [0.9, 0.9, 0.1, 0.1], "broj_kandidata": [2, 0, 3, 0]})
-    assert pravilo_i(t, 0.5).tolist() == [1, 0, 0, 0]
+    t = pd.DataFrame({"p_cnn": [0.9, 0.9, 0.1, 0.1], "skor_klasicno": [0.8, 0.2, 0.8, 0.2]})
+    assert pravilo_i(t, 0.5, 0.5).tolist() == [1, 0, 0, 0]       # uzbuna samo kad se obje slože
 
 
-def test_pravilo_i_granica_ukljucena():
-    t = pd.DataFrame({"p_cnn": [0.721], "broj_kandidata": [1]})
-    assert pravilo_i(t, 0.721).tolist() == [1]
+def test_pravilo_i_granice_ukljucene():
+    t = pd.DataFrame({"p_cnn": [0.721], "skor_klasicno": [0.65]})
+    assert pravilo_i(t, 0.721, 0.65).tolist() == [1]
 
 
-def test_pravilo_i_min_kandidata():
-    t = pd.DataFrame({"p_cnn": [0.9, 0.9], "broj_kandidata": [1, 2]})
-    assert pravilo_i(t, 0.5, min_kandidata=2).tolist() == [0, 1]
+def test_prag_potvrde():
+    # 20 varoa sa skorovima 0.05, 0.10, … 1.00; 95 % od 20 = 19 → smije se izgubiti 1 → prag 0.10
+    t = pd.DataFrame({"oznaka": [1] * 20 + [0] * 5,
+                      "skor_klasicno": [i / 20 for i in range(1, 21)] + [0.99] * 5})
+    prag = prag_potvrde(t, 0.95)
+    assert prag == pytest.approx(0.10)
+    varoe = t[t["oznaka"] == 1]
+    assert (varoe["skor_klasicno"] >= prag).mean() >= 0.95       # zadrži bar 95 % varoa
+
+
+def test_prag_potvrde_bez_varoa():
+    t = pd.DataFrame({"oznaka": [0, 0], "skor_klasicno": [0.1, 0.9]})
+    with pytest.raises(ValueError, match="Nema slika sa varoom"):
+        prag_potvrde(t)
 
 
 def test_cnn_po_slici(tmp_path):
