@@ -235,3 +235,10 @@ def test_fiksno_iz_51_sa_fajlom(tmp_path):
     fajl = tmp_path / "oznake.csv"
     fajl.write_text("ime,klasa\na.jpeg,varoa\n", encoding="utf-8")
     assert fiksno_iz_51(fajl) == {"a.jpeg"}
+
+def test_priprema_ne_cita_fajl_koji_raste():
+    # #94: podjela ne smije zavisiti od oznaka koje se dopisuju (oznake_lokalno.csv)
+    from varoa.klasicno.oznacavanje import FAJL
+    from varoa.podaci.priprema import FAJL_FIKSNO
+
+    assert FAJL_FIKSNO != FAJL

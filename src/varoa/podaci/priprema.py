@@ -53,6 +53,7 @@ FOLDER_SLIKA = "images_300"
 FAJL_OZNAKA = "data.json"
 FAJL_PODJELE = "podjela.csv"
 FAJL_NEPOGODNE = "nepogodne.csv"
+FAJL_FIKSNO = "fiksno_train_76.csv"
 
 
 def klasa_slike(oznake: dict) -> str | None:
@@ -298,9 +299,9 @@ def fiksno_iz_51(fajl: Path, bez_51: bool = False) -> frozenset[str]:
         return fiksno
     raise FileNotFoundError(
         f"Nema {fajl}.\n"
-        "Bez njega slike označene u #51 mogu završiti u val/test, pa podjela nije zajednička "
-        "(drugi otisak). Nabavi fajl od koleginice (privatno) ili pokreni sa --bez-51 ako to "
-        "namjerno želiš."
+        "To je zamrznut spisak slika iz #51 sa kojima je napravljena podjela (#94). Bez njega te slike "
+        "mogu završiti u val/test, pa podjela nije zajednička (drugi otisak). Nabavi ga privatno ili "
+        "pokreni sa --bez-51 ako to namjerno želiš."
     )
 
 def otisak_podjele(redovi: list[tuple[str, str, str]]) -> str:
@@ -329,14 +330,14 @@ def main(argv: list[str] | None = None) -> None:
                         help="podjela bez fajla iz #51 – samo namjerno, to NIJE zajednička podjela")
     args = parser.parse_args(argv)
 
-    from varoa.klasicno.oznacavanje import FAJL, FOLDER
+    from varoa.klasicno.oznacavanje import FOLDER
     from varoa.klasicno.predobrada import ucitaj_postavke
     from varoa.konfiguracija import ucitaj_konfiguraciju
 
     cfg = ucitaj_konfiguraciju()
     postavke = None if args.bez_provjere else ucitaj_postavke()
 
-    fajl_51 = cfg["putanje"]["rezultati"] / FOLDER / FAJL
+    fajl_51 = cfg["putanje"]["rezultati"] / FOLDER / FAJL_FIKSNO
     try:
         fiksno = fiksno_iz_51(fajl_51, args.bez_51)
     except FileNotFoundError as e:

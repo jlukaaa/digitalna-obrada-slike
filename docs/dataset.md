@@ -81,8 +81,9 @@ Otisak podjele: **`3403b11fbb7b`** (ispiše ga priprema; isti otisak = ista podj
 - Skoro iste slike (korelacija ≥ 0,93) su spojene u grupe i cijela grupa je u istom dijelu
   (vidi *Skoro iste slike*).
 - Grupe sa više od 20 slika idu u train, kao i grupe sa slikama iz #51 (60 označenih i 1
-  preskočena slika polena, ukupno 61 u fajlu; na označenim je izmjeren opseg boje varoe, pa
-  ne smiju biti u val ni test dijelu).
+  preskočena slika polena; na označenim je izmjeren opseg boje varoe, pa ne smiju biti u val ni
+  test dijelu). Spisak tih 61 slike je zamrznut u `51_boja_varoe/fiksno_train_76.csv` (#94):
+  kasnije dopisane oznake (#92) su sve iz train dijela i ne mijenjaju podjelu.
 - Varoa u val i test dijelu je nešto manje nego 15 % (185 i 182 umjesto 190): u mješovitim
   grupama većina je bez varoe, pa varoe iz njih idu sa grupom, većinom u train.
 - Isti `seed` daje istu podjelu na svakom računaru. Spisak (ime slike, klasa, dio, grupa) je u
@@ -128,7 +129,7 @@ Analiza: `notebooks/49_skoro_iste_slike.ipynb`, brojevi u `results/skoro_iste_sl
 
 - Skoro istih slika (uzastopni kadrovi iste pčele) ima mnogo. Mjera: korelacija slika smanjenih
   na 32 × 64 u boji; na korelaciji 0,94 je oko 9 od 10 parova skoro ista slika, iznad još više.
-- **Curenje u sadašnjoj podjeli (približna donja granica, korelacija ≥ 0,94):** 62 test slike (6,3 %)
+- **Curenje u podjeli prije #76 (približna donja granica, korelacija ≥ 0,94):** 62 test slike (6,3 %)
   i 89 val slika (9,1 %) imaju skoro istu sliku u train dijelu. Stvarno curenje je gotovo sigurno veće.
 - Prag ispod kojeg skoro istih slika više nema nije pronađen (hash, korelacija bez pomaka i sa
   pomakom, sa oduzetom prosječnom slikom, sa balansom pozadine, samo tijelo pčele).
