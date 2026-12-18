@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from PIL import Image
 
-from varoa.fuzija import cnn_po_slici, prag_potvrde, pravilo_i
+from varoa.fuzija import cnn_po_slici, prag_potvrde, pravilo_i, PROVJERI, VAROA, odluka, prag_slaganja
 
 
 def test_pravilo_i():
@@ -53,3 +53,22 @@ def test_cnn_po_slici(tmp_path):
     # svako ime odgovara svojoj oznaci (redoslijed se nije pomiješao)
     assert all((r.oznaka == 1) == r.ime.startswith("varoa") for r in t.itertuples())
     assert t["p_cnn"].between(0, 1).all()
+
+def test_odluka():
+    t = pd.DataFrame({"p_cnn": [0.9, 0.1, 0.9, 0.1], "skor_klasicno": [0.8, 0.2, 0.2, 0.8]})
+    assert odluka(t, 0.5, 0.5).tolist() == ["varoa", "nema varoe", "provjeri ručno", "provjeri ručno"]
+
+
+def test_odluka_varoa_isto_kao_pravilo_i():
+    # "varoa" iz tri odgovora mora biti tačno isto što i pravilo I
+    t = pd.DataFrame({"p_cnn": [0.9, 0.9, 0.2, 0.6, 0.4], "skor_klasicno": [0.7, 0.3, 0.9, 0.5, 0.1]})
+    assert ((odluka(t, 0.5, 0.5) == VAROA).astype(int) == pravilo_i(t, 0.5, 0.5)).all()
+
+
+def test_prag_slaganja():
+    # CNN: prve tri varoa, zadnje tri ne; na pragu 0.55 se klasična grana slaže za svih šest
+    t = pd.DataFrame({"p_cnn": [0.9, 0.9, 0.9, 0.1, 0.1, 0.1],
+                      "skor_klasicno": [0.6, 0.7, 0.8, 0.3, 0.4, 0.5]})
+    prag = prag_slaganja(t, 0.5, [0.35, 0.45, 0.55, 0.65, 0.75])
+    assert prag == 0.55
+    assert (odluka(t, 0.5, prag) == PROVJERI).sum() == 0

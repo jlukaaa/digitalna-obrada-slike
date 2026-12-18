@@ -85,6 +85,28 @@ def pravilo_i(tabela: pd.DataFrame, prag_cnn: float, prag_klasicno: float) -> pd
     klasicno_kaze = tabela["skor_klasicno"] >= prag_klasicno
     return (cnn_kaze & klasicno_kaze).astype(int)
 
+VAROA, NEMA, PROVJERI = "varoa", "nema varoe", "provjeri ručno"
+
+
+def odluka(tabela: pd.DataFrame, prag_cnn: float, prag_klasicno: float) -> pd.Series:
+    """Tri odgovora: "varoa" kad se obje grane slože da jeste, "nema varoe" kad se slože da nije,
+    a "provjeri ručno" kad se ne slažu.
+    """
+    cnn_kaze = tabela["p_cnn"] >= prag_cnn
+    klasicno_kaze = tabela["skor_klasicno"] >= prag_klasicno
+    rezultat = pd.Series(PROVJERI, index=tabela.index)
+    rezultat[cnn_kaze & klasicno_kaze] = VAROA
+    rezultat[~cnn_kaze & ~klasicno_kaze] = NEMA
+    return rezultat
+
+
+def prag_slaganja(tabela: pd.DataFrame, prag_cnn: float, pragovi=None) -> float:
+    """Prag klasične grane (bira se na val dijelu) uz koji je najmanje slika za ručnu provjeru."""
+    if pragovi is None:
+        pragovi = np.round(np.arange(0.05, 1.0, 0.01), 2)
+    rucno = [int((odluka(tabela, prag_cnn, p) == PROVJERI).sum()) for p in pragovi]
+    return float(pragovi[int(np.argmin(rucno))])
+
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="CNN vjerovatnoće po slici za fuziju (val dio).")
