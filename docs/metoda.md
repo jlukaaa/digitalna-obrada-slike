@@ -606,3 +606,48 @@ oblika. Nekoliko od tih mrlja izgleda slično grinji, pa ih vrijedi provjeriti u
   preciznost); niži prag daje veći odziv uz više lažnih uzbuna (tabela iznad).
 - Greške su opisane na val dijelu; na testu su samo prebrojane.
 - Model (#92) je naučen na 101 grinji sa 100 train slika; roze/ljubičast ton pčele je slabo zastupljen.
+
+## 10. Fuzija: CNN i klasična grana (#60)
+
+Analiza: `notebooks/60_fuzija.ipynb`, brojevi u `results/fuzija_*.csv`. Sve na **val** dijelu;
+test se koristi jednom, na kraju, zajedno za CNN i fuziju.
+
+**Ulaz za svaku sliku:** vjerovatnoća varoe iz CNN-a (`p_cnn`, prag 0,7206 iz #86) i skor klasične
+grane (`skor_klasicno`, #92). Tabele se spajaju po imenu slike.
+
+**Zašto ne samo "obje grane moraju reći da":** CNN na val dijelu nema nijednu grešku, pa pravilo
+"uzbuna samo kad se obje slože" na val dijelu može samo izgubiti varoe. Sa pragom klasične grane
+0,98 (#96) izgubilo bi 79 od 185. Vrijednost fuzije nije u boljem broju na ovom skupu, nego u
+sigurnosti na novim slikama (druga kamera, svjetlo) i u tome što klasična grana pokazuje gdje je grinja.
+
+**Odluka sa tri odgovora (varijanta B):**
+- obje grane kažu varoa → **varoa**
+- obje kažu ne → **nema varoe**
+- ne slažu se → **provjeri ručno**
+
+Prag klasične grane u fuziji bira se na val dijelu tako da je ručnih provjera najmanje: **0,93**
+(`prag_slaganja`). Opcija **"siguran CNN"**: ako je `p_cnn ≥ 0,95`, odgovor je "varoa" i kad klasika
+kaže ne (samo u tom smjeru).
+
+| varijanta | varoa tačno | nema tačno | lažne uzbune | promašene | provjeri ručno |
+|---|---|---|---|---|---|
+| B | 148 | 775 | 0 | 0 | 57 (5,8 %) |
+| B + CNN ≥ 0,95 | 181 | 775 | 0 | 0 | 24 (2,4 %) |
+
+Sve automatske odluke na val dijelu su tačne. Ako se "provjeri ručno" računa kao "nema varoe",
+B ima P = 1,000 i R = 0,800, a B + CNN ≥ 0,95 ima P = 1,000 i R = 0,978.
+
+**Pregled 57 slika "provjeri ručno":**
+- **37 sa varoom (CNN da, klasika ne):** grinja je vidljiva; skor klasike je najčešće 0,6–0,92
+  (medijan 0,77), tj. odmah ispod praga. Uzroci: grinja na prsima (tamna, dlakava podloga),
+  grinja ispod krila (rozikasta, mutna), mala ili zamućena grinja.
+- **20 bez varoe (klasika da, CNN ne):** grinje nema, CNN ≤ 0,02. Klasiku zavara rozi/magenta ton
+  trbuha (balans boje) i ljubičast odsjaj krila u pokretu.
+- Oznake u datasetu na ovim slikama izgledaju tačno.
+
+**Ograničenja:**
+- Prag 0,93 i pravilo "siguran CNN" izabrani su na val dijelu, uz pregled tih slika, pa su
+  brojevi iznad optimistični. Pošten broj daje test.
+- Na val dijelu CNN je uvijek u pravu, pa val uvijek "preporučuje" da se sluša CNN. Pravilo
+  "siguran CNN" se zato uključuje u interfejsu tek nakon provjere na slikama iz naše košnice (v0.6):
+  tamo CNN može biti siguran i pogrešan, a baš tada klasična grana treba da kaže "provjeri".

@@ -55,7 +55,7 @@ digitalna-obrada-slike/
 │   ├── metrike.py              ✅ preciznost, odziv, F0.5 – iste za sve metode
 │   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)
 │   ├── evaluacija.py           ✅ izbor praga na val dijelu, metrike na val i test
-│   ├── fuzija.py               🛠 spajanje klasične grane i CNN-a
+│   ├── fuzija.py               ✅ tri odgovora: varoa / nema varoe / provjeri ručno
 │   └── predikcija.py           ✅ predvidi(slika, model, meta) → klasa, vjerovatnoća
 ├── app/                        🛠 interfejs
 ├── configs/                    ✅ trening.yaml, klasicno.yaml
@@ -197,6 +197,16 @@ oznaka (#51). Skor po slici ide u `putanje.rezultati/66_klasicno/skor_<dio>.csv`
 a metrike na val i test dijelu u `results/klasicno_metrike.csv` (`notebooks/66_klasicna_grana.ipynb`).
 `--metoda pravila` daje prvobitnu metodu (opseg boje i pravila oblika iz `configs/klasicno.yaml`).
 
+### Fuzija
+
+```bash
+python -m varoa.fuzija --model <putanja do .pt>      # CNN vjerovatnoće po slici za val dio
+```
+
+Tabela ide u `putanje.rezultati/60_fuzija/cnn_val.csv` (van repoa, ima imena slika). Spajanje sa skorom
+klasične grane, izbor praga i odluka sa tri odgovora (varoa / nema varoe / provjeri ručno) su u
+`notebooks/60_fuzija.ipynb`; opis i rezultati u `docs/metoda.md`, sekcija 10.
+
 ## Testovi i provjera koda
 
 Isto što radi CI na svakom Pull Requestu:
@@ -218,7 +228,7 @@ Napredak se prati na [Projects tabli](https://github.com/users/jlukaaa/projects)
 | `v0.1` | Priprema projekta i analiza podataka | ✅ |
 | `v0.2` | Izdvajanje pčela sa slika iz košnice | ✅ |
 | `v0.3` | Predobrada dataseta | ✅ |
-| `v0.4` | Kandidati po boji i obliku | u toku |
+| `v0.4` | Kandidati po boji i obliku | ✅ |
 | `v0.5` | CNN i fuzija | u toku |
 | `v0.6` | Interfejs | |
 | `v1.0` | Izvještaj i predaja | |
