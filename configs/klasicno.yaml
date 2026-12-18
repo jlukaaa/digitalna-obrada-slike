@@ -18,3 +18,23 @@ maska_tijela:
 
 kvalitet:
   min_udio_tijela: 0.2
+
+boja_varoe:                             # maska_kandidata; opseg iz #51 (5.–95. percentil, normalizovana slika)
+  h: [138, 173]                         # nijansa, OpenCV 0–179; ako je od > do, opseg prelazi preko 0
+  s: [60, 120]                          # zasićenost 0–255; donja granica 50 → 60 (#52, manje blijedih dijelova tijela)
+  v: [66, 198]                          # svjetlina 0–255
+  otvaranje: 5                          # px, eliptični element; uklanja raštrkane piksele; 3 → 5 (#54, manje lažnih mrlja)
+  zatvaranje: 5                         # px; popunjava male rupe u grinji (odsjaj)
+
+oblik:                                  # kandidati; izabrano na val dijelu (#66): najveći F0.5 (P ≥ 95 % nije dostižno)
+  min_povrsina: 300                     # px (#54: 200, granica iz 30 grinja)
+  max_povrsina: 3100                    # px; 1,25 × najveća mrlja grinje (2464 px, #54)
+  max_odnos_osa: 1.8                    # duža / kraća osa (#54: 3.5)
+  min_okruglost: 0.4                    # 4πA/O² (#90: 0 = bez uslova)
+
+odsjaj:                                 # uklanjanje odsjaja prije maske boje (#90): white top-hat + inpainting
+  ukljuceno: true                       # izabrano na val dijelu (#66)
+  element: 9                            # px; odsjaji uži od elementa
+  prag: 30                              # koliko nivoa svjetline iznad okoline
+  max_s: 60                             # odsjaj je blijed (zasićenost ispod ovoga)
+  poluprecnik: 3                        # px; okolina za popunjavanje (cv2.inpaint, Telea)

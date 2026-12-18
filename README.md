@@ -17,8 +17,8 @@ neuronska mreža služi kao poređenje i kao dio konačne odluke.
 Slika pčele prolazi kroz dvije grane:
 
 - **Klasična obrada slike (glavna metoda):** normalizacija osvjetljenja i boje → maska tijela
-  pčele → kandidati za varou po boji (HSV prag i morfologija) → osobine oblika kandidata
-  (površina, okruglost, elipsa).
+  pčele → kandidati za varou po boji (mapa boje iz omjera histograma grinje i tijela, morfologija)
+  → osobine kandidata (površina, okruglost, konveksnost, boja…) → skor mrlje 0–1 (#92).
 - **Neuronska mreža (poređenje):** pretrenirani ResNet18, dotreniran na našem skupu, daje
   vjerovatnoću varoe za cijelu pčelu.
 
@@ -50,12 +50,13 @@ digitalna-obrada-slike/
 ├── src/varoa/                  paket projekta
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
-│   ├── klasicno/               ✅ normalizacija  🛠 maska tijela, boja, oblik
-│   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje
-│   ├── trening.py              🛠 treniranje modela
-│   ├── evaluacija.py           🛠 metrike i matrica konfuzije
+│   ├── klasicno/               ✅ normalizacija, maska tijela, maska kandidata po boji, oblik kandidata, skor mrlje
+│   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje, Grad-CAM
+│   ├── metrike.py              ✅ preciznost, odziv, F0.5 – iste za sve metode
+│   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)
+│   ├── evaluacija.py           ✅ izbor praga na val dijelu, metrike na val i test
 │   ├── fuzija.py               🛠 spajanje klasične grane i CNN-a
-│   └── predikcija.py           🛠 predvidi(slika) → rezultat
+│   └── predikcija.py           ✅ predvidi(slika, model, meta) → klasa, vjerovatnoća
 ├── app/                        🛠 interfejs
 ├── configs/                    ✅ trening.yaml, klasicno.yaml
 ├── notebooks/                  ✅ eksperimenti (bez izlaza, vidi notebooks/README.md)
@@ -82,7 +83,7 @@ Koristi se dataset projekta [BeeAlarmed](https://github.com/BeeAlarmed/BeeAlarme
 | *izbačeno* | 950 | ose (`wasps = true`) |
 | *izbačeno* | 10 | tijelo < 20% slike (pčela nije snimljena odozgo) |
 
-Podjela 70 / 15 / 15 (train / val / test), stratifikovano po klasi.
+Podjela 70 / 15 / 15 (train / val / test), stratifikovano po klasi i po grupama skoro istih slika.
 
 Detaljan opis: [`docs/dataset.md`](docs/dataset.md). Gdje se dataset nabavlja:
 [`data/README.md`](data/README.md).
@@ -148,22 +149,53 @@ Iz originalnog dataseta (`putanje.izvor`) pravi `train/val/test` u `putanje.data
 python -m varoa.podaci.priprema              # nova podjela: --prepisi, drugi seed: --seed 7
 ```
 
-Ispiše broj slika po dijelu i klasi. Isti `seed` daje istu podjelu na svakom računaru.
+Treba i zamrznut spisak slika iz #51 (`<putanje.rezultati>/51_boja_varoe/fiksno_train_76.csv`,
+61 slika sa kojima je napravljena podjela; dobija se privatno, ne preko gita): te slike moraju u train.
+Priprema namjerno **ne** čita `oznake_lokalno.csv`, jer se u njega dopisuju nove oznake, a podjela se
+ne smije mijenjati (#94). Bez spiska priprema stane; `--bez-51` pravi podjelu bez njega, ali to nije
+zajednička podjela.
 
-### Trening, evaluacija, predikcija
+Ispiše broj slika po dijelu i klasi i **otisak podjele**. Isti `seed` i isti zamrznut spisak daju
+istu podjelu na svakom računaru, a isti otisak to potvrđuje.
 
-🛠 *U izradi.* Planirane komande:
+### Trening
 
 ```bash
-# trening (hiperparametri u configs/trening.yaml)
-python -m varoa.trening --config configs/trening.yaml
-
-# evaluacija na test skupu, metrike u results/*.csv
-python -m varoa.evaluacija --model "<putanja do modela>"
-
-# predikcija za jednu sliku
-python -m varoa.predikcija "<slika.jpg>"
+python -m varoa.trening                      # postavke u configs/trening.yaml
 ```
+
+ResNet18 (transfer learning), 20 epoha; na RTX 5060 oko 10 minuta. Poslije svake epohe
+provjera na val dijelu; snima se model sa najboljim val F0.5 u `putanje.modeli`, a tok
+treninga (gubitak, preciznost, odziv, F0.5 po epohama) u `results/trening_<datum>.csv`.
+
+### Evaluacija i predikcija
+
+```bash
+# izbor praga na val dijelu (preciznost za varou >= 95 %) i metrike na val
+python -m varoa.evaluacija --model <putanja do .pt>
+
+# test dio – SAMO JEDNOM, na kraju, sa konačnim modelom
+python -m varoa.evaluacija --model <putanja do .pt> --test
+
+# klasifikacija pojedinačnih slika (prag se čita iz modela)
+python -m varoa.predikcija --model <putanja do .pt> slika1.png slika2.png
+```
+
+Evaluacija upisuje izabrani prag u metapodatke modela (isti `.pt` fajl; težine se ne
+mijenjaju), a rezultate zapisuje u `results/cnn_metrike_val.csv` (odnosno `cnn_metrike_test.csv`).
+
+### Klasična grana
+
+```bash
+python -m varoa.klasicno.evaluacija --dio val        # skor slike 0–1 iz naučenog modela i metrike
+python -m varoa.klasicno.evaluacija --dio test       # test dio – SAMO JEDNOM
+```
+
+Model (mapa boje iz omjera histograma, skor mrlje i prag) je u `putanje.modeli/klasicno_model.json`,
+van repoa kao CNN modeli; pravi ga `notebooks/92_poboljsanje_klasicne_grane.ipynb` iz lokalnih
+oznaka (#51). Skor po slici ide u `putanje.rezultati/66_klasicno/skor_<dio>.csv` (ulaz za fuziju),
+a metrike na val i test dijelu u `results/klasicno_metrike.csv` (`notebooks/66_klasicna_grana.ipynb`).
+`--metoda pravila` daje prvobitnu metodu (opseg boje i pravila oblika iz `configs/klasicno.yaml`).
 
 ## Testovi i provjera koda
 
@@ -185,9 +217,9 @@ Napredak se prati na [Projects tabli](https://github.com/users/jlukaaa/projects)
 |---|---|---|
 | `v0.1` | Priprema projekta i analiza podataka | ✅ |
 | `v0.2` | Izdvajanje pčela sa slika iz košnice | ✅ |
-| `v0.3` | Predobrada dataseta | u toku |
+| `v0.3` | Predobrada dataseta | ✅ |
 | `v0.4` | Kandidati po boji i obliku | u toku |
-| `v0.5` | CNN i fuzija | |
+| `v0.5` | CNN i fuzija | u toku |
 | `v0.6` | Interfejs | |
 | `v1.0` | Izvještaj i predaja | |
 

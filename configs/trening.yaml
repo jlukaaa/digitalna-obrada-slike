@@ -11,5 +11,6 @@ podaci:
 trening:
   epohe: 20
   batch: 32
-  lr: 0.001
+  lr: 0.0001
   seed: 42               # ista podjela i isti rezultat pri ponovnom pokretanju
+  radnici: 0

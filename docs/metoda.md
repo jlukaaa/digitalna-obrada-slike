@@ -6,7 +6,8 @@
 
 Dvije grane rade na istoj slici pčele:
 
-- **klasična obrada slike** (glavna metoda): normalizacija → maska tijela → boja → oblik;
+- **klasična obrada slike** (glavna metoda): normalizacija → maska tijela → boja → oblik
+  (od #92: mapa boje iz omjera histograma i skor mrlje, sekcija 8);
 - **neuronska mreža** (poređenje): ResNet18, vjerovatnoća varoe za cijelu pčelu.
 
 Fuzija ih spaja u konačnu odluku. Pragovi svih metoda biraju se na val dijelu za
@@ -109,3 +110,499 @@ sumnjivo velika (> 70%) 0. Tijelo tipično zauzima 36% slike (medijan; raspon 6�
 - Slike na kojima pčela nije snimljena odozgo (sklupčana pčela, samo dio pčele) daju malu masku
   (na 306 slika jedna, 6% slike). Maska tu nije pogrešna, ali takva slika nije pogodna za
   procjenu; pravilo za njihovo isključivanje je poseban issue.
+
+## 3. CNN: gdje mreža gleda (Grad-CAM)
+
+`varoa.model.gradcam`, eksperiment u `notebooks/<broj>_gradcam.ipynb`, brojevi u
+`results/gradcam_prekrivanje.csv`.
+
+CNN (ResNet18) na val dijelu ima skoro savršen rezultat, pa je provjereno da li stvarno gleda
+grinju ili koristi prečice (boja pčele, polen, pozadina).
+
+**Grad-CAM:** 512 mapa osobina poslije zadnjeg konvolucionog bloka (7 × 7) sabere se, svaka sa
+težinom iz gradijenta za klasu varoa; mapa se uveća na veličinu slike i oboji preko nje.
+
+- Na pčelama sa varoom mapa je topla na grinji, i kad je na grudima i kad je na zatku.
+- Na pčelama bez varoe mapa je hladna (p(varoa) 0,00–0,02).
+
+**Test prekrivanja** (sivi krug, radijus 25 px), na svih 190 val slika sa varoom:
+
+| Prekriveno | prosječno p(varoa) | odluka promijenjena u "bez varoe" |
+|---|---|---|
+| ništa | 0,999 | – |
+| najtoplije mjesto mape | 0,024 | 187 od 190 |
+| drugo mjesto na tijelu (kontrola) | 0,997 | 0 od 190 |
+
+Preostale 3 slike imaju po dvije grinje: prekrivena je jedna, a mreža je prepoznala drugu.
+**Mreža dakle odlučuje na osnovu grinje**, a ne boje pčele, polena ili pozadine.
+
+Ograničenje: mapa je gruba (7 × 7, jedno polje ≈ 32 × 32 px), pa pokazuje dio pčele, a ne tačnu ivicu grinje.
+
+## 4. Izbor praga odlučivanja
+
+Prioritet sistema je izbjegavanje lažnih uzbuna. Zato se prag ne fiksira na 0,5,
+nego se bira na validacionom dijelu: među svim pragovima kod kojih je preciznost
+za klasu varoa ≥ 95 % uzima se onaj sa najvećim odzivom, a kod izjednačenja viši
+prag. Izabrani prag se upisuje u model i koristi u predikciji i interfejsu.
+Test dio se ocjenjuje samo jednom, na kraju, sa pragom izabranim na val dijelu.
+
+**Rezultati na val dijelu** (samo val; test se koristi jednom, na kraju):
+
+| model | podjela | najbolja epoha | prag | P | R | tp | fp | fn | tn |
+|---|---|---|---|---|---|---|---|---|---|
+| resnet18_20261206_1143 | stara (sa curenjem) | – | 0,850 | 1,000 | 1,000 | 190 | 0 | 0 | 790 |
+| resnet18_20261212_1819 | po grupama (#76) | 5 | 0,721 | 1,000 | 1,000 | 185 | 0 | 0 | 795 |
+
+- I nakon uklanjanja skoro istih slika iz val dijela (#76) mreža je na val dijelu bez greške, pa
+  curenje nije bilo razlog odličnog rezultata. Zajedno sa testom prekrivanja (sekcija 3: prekrivena
+  grinja obara vjerovatnoću) to pokazuje da mreža prepoznaje samu grinju.
+- Razlike među epohama su male: val P 0,979–1,000 i R 0,984–1,000 od 3. epohe, što je najviše
+  ~4 lažne uzbune ili ~3 promašene varoe od 980 slika.
+- Val je blago optimističan, jer su na njemu izabrani i epoha i prag; pošten broj daje test.
+- Stari model nije ocijenjen na novom val dijelu: dio tih slika je bio u njegovom train dijelu.
+- Sve slike u skupu su sa iste kamere, podloge i osvjetljenja. Zato je za stvarnu upotrebu važnija
+  provjera na slikama iz naše košnice (interfejs, v0.6) nego dalje poboljšanje na ovom skupu.
+
+## 5. Boja varoe
+
+Istraživanje #51: `notebooks/51_boja_varoe.ipynb`, funkcije u `varoa.klasicno.boja`, rezultati
+u `results/oznake_boje.csv` i `results/boja_varoe_*.csv`.
+
+### Postupak
+
+- Na 30 slika varoe i 30 slika polena iz **train** dijela (nasumično, `seed = 42`) ručno je
+  označen pravougaonik oko svake grinje i grudvice polena (`python -m varoa.klasicno.oznacavanje`).
+  Ukupno 30 grinja i 58 grudvica; preskočena je jedna slika polena na kojoj se polen ne vidi.
+- Mjere se pikseli **elipse upisane u pravougaonik**, na **normalizovanoj** slici. "Ostatak pčele"
+  je maska tijela bez označenih pravougaonika, na istih 60 slika.
+- HSV u OpenCV skali: H 0–179 (ugao / 2), S i V 0–255.
+- Početni opseg varoe: 5. do 95. percentil piksela varoe, posebno za H, S i V.
+
+### Rezultat
+
+Početni opseg varoe: **H 138–173, S 50–120, V 66–198**. Nijansa je crveno-ljubičasta
+(276–346° na krugu boja) i ne prelazi preko 0, pa je dovoljan jedan `cv2.inRange`.
+
+Udio piksela u opsegu:
+
+| | H | S | V | sva tri |
+|---|---|---|---|---|
+| varoa | 91% | 91% | 90% | **78%** |
+| polen | 14% | 67% | 94% | **6%** |
+| ostatak pčele | 27% | 54% | 78% | **10%** |
+
+- **Nijansa H razdvaja.** Polen je uglavnom žut i narandžast (57% piksela ima H 0–30), a varoa
+  skoro sva ima H 125–179 (99%). S i V se jako preklapaju: polen je u opsegu V varoe skoro sav (94%).
+- **Po grudvicama:** tipična boja (medijan) svih 30 grinja je u opsegu, a od 58 grudvica polena
+  samo 3. Te 3 su crvenkasti polen na gornjem rubu opsega nijanse (H oko 170–173). Kod bar
+  polovine grudvica nijedan piksel ne prolazi opseg.
+- **Ostatak pčele prolazi više nego polen.** Na jednoj slici oko 1500 piksela tijela upada u
+  opseg, a jedna grinja ima oko 330 piksela u opsegu. Tijelo ima tamne crvenkaste dijelove
+  (H 125–179 ima 45% piksela tijela).
+- **Oblik:** grinja je skoro okrugla (pravougaonik prosječno 24 × 22 px), a grudvica polena
+  izdužena (25 × 41 px).
+
+### Zaključak
+
+- Varoa i polen se **većinom razdvajaju bojom**, i to nijansom H. Preklapanje postoji samo kod
+  crvenkastog polena (3 od 58 grudvica).
+- **Sama boja nije dovoljna**: na tijelu pčele u opseg upada nekoliko puta više piksela nego
+  na grinji. Potreban je i **oblik** (veličina i okruglost mrlje), koji može odbaciti i izduženi
+  crvenkasti polen.
+- Opseg je samo početni. Izmjeren je na istim pikselima iz kojih je izračunat, pa je 78% gornja
+  procjena. Konačni prag bira se na val dijelu, zajedno sa oblikom, za preciznost ≥ 95%.
+
+### Maska kandidata
+
+`varoa.klasicno.boja.maska_kandidata`, parametri u `configs/klasicno.yaml` (`boja_varoe`).
+Ulaz je normalizovana slika i maska tijela; izlaz su pikseli koji bojom liče na varou (255).
+
+1. **HSV prag** (`cv2.inRange`; ako nijansa pređe preko 0, dva dijela): **H 138–173, S 60–120,
+   V 66–198**, dakle opseg iz rezultata gore, ali sa donjom granicom S podignutom sa 50 na 60 (vidi ispod).
+2. **Otvaranje** 5 × 5 (eliptično): uklanja raštrkane piksele (u #52 je bilo 3 × 3; promijenjeno u #54,
+   vidi sekciju 6).
+3. **Zatvaranje** 5 × 5: popunjava male rupe u grinji, npr. odsjaj koji ne prolazi opseg V.
+4. **Presjek sa maskom tijela**, na kraju, da zatvaranje ne izađe iz tijela.
+
+Oba elementa su mnogo manja od grinje (oko 24 × 22 px).
+
+**Zašto S od 60.** Sa opsegom iz #51 maska pokrije grinju, ali i oreol oko nje i blijede,
+žućkaste dijelove tijela. Cijela `maska_kandidata` je pokrenuta na istih 60 označenih slika iz #51
+(train) sa više opsega (tada sa otvaranjem 3 × 3). Uža nijansa (H 145–170) je bila lošija: za isti broj lažnih piksela slabije
+pokriva grinju. Podizanje donje granice S (H 138–173):
+
+| S od | grinja pokrivena (medijan) | grinja pokrivena < 50% (od 30) | mrlja kroz grinju / grinja | lažni px tijela po slici |
+|---|---|---|---|---|
+| 50 | 0,88 | 1 | 1,74 | 1474 |
+| 55 | 0,84 | 1 | 1,50 | 1223 |
+| **60** | **0,78** | **1** | **1,27** | **978** |
+| 65 | 0,77 | 3 | 1,11 | 779 |
+| 70 | 0,75 | 7 | 0,94 | 604 |
+
+Izabrano je 60: lažnih piksela na tijelu je trećinu manje, oreol oko grinje manji, a nijedna grinja
+nije dodatno izgubljena. Od 65 naviše grinje se počinju gubiti, a grinja izgubljena u ovom koraku
+se kasnije ne može vratiti, dok lažnu mrlju još može odbaciti oblik. Konačne vrijednosti opsega i
+elemenata biraju se u evaluaciji klasične grane, na val dijelu.
+
+### Ograničenja
+
+- 30 grinja i 58 grudvica iz jednog dataseta, sa istom zelenom podlogom; drugačiji polen
+  (npr. tamnocrveni) bi mogao više ličiti na varou.
+- Pravougaonike je označavala jedna osoba; elipsa ublažava, ali ne uklanja ostatke tijela uz rub grinje.
+- Da li pikseli tijela u opsegu čine kompaktne mrlje ili su raštrkani, izmjereno je u #54
+  (sekcija 6): lažne mrlje su uglavnom sitne, ali ih ostaje i veličine grinje.
+
+## 6. Oblik kandidata
+
+`varoa.klasicno.oblik`, parametri u `configs/klasicno.yaml` (`oblik`).
+
+- `mrlje(maska)`: svaka povezana mrlja maske kandidata (#52) sa osobinama: **površina** (broj
+  piksela), **obim** (dužina konture), **okruglost** 4πA/O² (1 = krug; nacrtan krug veličine
+  grinje ima oko 0,86 zbog piksela), **odnos osa** elipse istih momenata (1 = okruglo) i
+  **solidnost** (površina / konveksni omotač).
+- `kandidati(maska)`: mrlje koje prođu filter: **površina 200–3100 px, odnos osa ≤ 3,5**.
+- `najbolji(lista)`: **najveća** mrlja koja prođe filter.
+- `osobine_slike(slika)`: od originalne slike radi cijeli niz (normalizacija → maska tijela →
+  maska kandidata → kandidati) i vraća brojeve za fuziju, uvijek iste ključeve, i 0 kad nema
+  kandidata: `broj_kandidata`, `povrsina_najboljeg`, `okruglost_najboljeg`,
+  `udio_boje_varoe` (pikseli maske boje / pikseli tijela).
+
+### Mjerenje
+
+Na istih 60 označenih slika iz #51 (train) izmjerene su sve mrlje maske kandidata. Mrlja koja
+najviše prekriva označenu grinju je "grinja", ostale su lažne.
+
+**Mrlja grinje u maski nije okrugla.** Maska pokrije oko 3/4 grinje i spoji se sa okolnim
+pikselima tijela, pa je mrlja nepravilna: odnos osa oko 1,5 (do 3,5), okruglost oko 0,4, a lažne
+mrlje su u prosjeku okruglije (oko 0,6). Jače otvaranje u maski boje to ne popravlja:
+
+| otvaranje | grinja nađeno | površina grinje (medijan) | odnos osa grinje (medijan) | lažnih mrlja po slici | najveća mrlja = grinja | najokruglija mrlja = grinja |
+|---|---|---|---|---|---|---|
+| 3 | 30/30 | 564 | 1,48 | 5,3 | 19/30 | 1/30 |
+| **5** | **30/30** | **472** | 1,57 | **3,2** | **23/30** | 8/30 |
+| 7 | 29/30 | 402 | 1,60 | 2,2 | 20/30 | 4/30 |
+| 9 | 29/30 | 229 | 1,52 | 1,3 | 19/30 | 11/30 |
+
+- **Otvaranje 5 × 5** (umjesto 3 × 3 iz #52): sve grinje ostaju, mrlja grinje je bliža stvarnoj
+  veličini (oko 415 px), lažnih mrlja je trećinu manje. Kod 7 i 9 se grinje počinju gubiti.
+- **Najbolji kandidat je najveća mrlja**, ne najokruglija: najveća je grinja na 23 od 30 slika,
+  najokruglija samo na 8.
+
+Filter (otvaranje 5, odnos osa ≤ 3,5, gornja granica 3100 px = 1,25 × najveća mrlja grinje):
+
+| donja granica površine | grinja prolazi | najveća = grinja | lažnih po slici, sa varoom | lažnih po slici, sa polenom |
+|---|---|---|---|---|
+| bez filtera | 30/30 | 23/30 | 3,90 | 2,53 |
+| 150 | 29/30 | 22/30 | 1,13 | 0,83 |
+| **200** | **29/30** | **22/30** | **0,90** | **0,57** |
+| 250 | 25/30 | 18/30 | 0,63 | 0,37 |
+
+Izabrano je **200 px**: gubi se samo grinja čija je mrlja 44 px, a lažnih kandidata je oko 4 puta
+manje nego bez filtera. Na 250 se gube još 4 grinje. Gornja granica nije 1500, jer bi odbacila
+još 2 grinje čija je mrlja spojena sa tijelom (najveća 2464 px).
+
+### Zaključak
+
+- Filter po **površini** radi dobro: lažne mrlje su uglavnom sitne (medijan 67 px).
+- Po **obliku** se grinja na ovoj maski malo razlikuje od lažnih mrlja, jer mrlja grinje nije
+  okrugla. Odnos osa je zato samo labav filter, a okruglost je osobina za fuziju, ne pravilo.
+- Na slikama bez varoe (sa polenom) ostaje oko 0,6 lažnih kandidata po slici, pa ni boja i
+  oblik zajedno ne odlučuju sami. Odluku donosi fuzija (sa CNN-om), na osnovu `osobine_slike`.
+
+### Ograničenja i sljedeći korak
+
+- 30 grinja sa slika iz #51 (train); granice se još provjeravaju u evaluaciji na val dijelu.
+- Pripisivanje mrlje grinji je po preklapanju sa ručno označenom elipsom; spojena mrlja grinje
+  i tijela računa se kao grinja.
+- Lokalni izgled (black-hat, LoG, Lab, watershed, uklanjanje odsjaja, drugi opseg boje) proban je u
+  #90 (sekcija 7): ništa od toga ne smanjuje lažne kandidate bez gubitka grinja.
+
+## 7. Lokalni izgled grinje
+
+Istraživanje #90: `notebooks/90_lokalni_izgled.ipynb`, funkcije u `varoa.klasicno.lokalni_izgled`
+i `varoa.klasicno.procjena_oznaka`, rezultati u `results/lokalni_izgled_*.csv`.
+
+**Pitanje:** grinja i lažne mrlje na tijelu imaju istu boju, a mrlja grinje u maski nije okrugla
+(sekcija 6). Da li lokalni izgled (mala, kompaktna, tamna ovalna mrlja sa jasnim rubom), drugačija
+obrada boje ili uklanjanje odsjaja smanjuju lažne kandidate bez gubitka grinja?
+
+**Mjerenje**, isto kao u #54, na 60 slika označenih u #51 (train): koliko od 30 grinja prođe
+filter oblika, lažni kandidati po slici i da li je najveći kandidat grinja. **Pravilo izbora:**
+najmanje lažnih po slici, uz bar onoliko grinja koliko prolazi sada (29/30).
+
+Polazna tačka (sekcije 5 i 6): **29/30 grinja, 0,73 lažna kandidata po slici** (0,90 na slikama sa
+varoom, 0,57 sa polenom), najveći kandidat je grinja na 22/30 slika; maska pokrije 77 % grinje.
+
+### Šta je probano
+
+| metoda | najbolja postavka koja zadrži najviše grinja | grinja | lažni po slici | zašto ne pomaže |
+|---|---|---|---|---|
+| **black-hat** (zatvaranje − V, element 21/31/41 px, prag 10–40): uslov "boja I lokalno tamnije" | 41 px, prag 10 | 28 | 0,73 | grinja je u prosjeku *manje* lokalno tamna od lažnih mrlja (vjerovatno tamni dijelovi tijela kao oči, zglobovi ili rubovi pruga), pa uslov prvo odsiječe grinju |
+| **watershed** | – | – | – | nije bio potreban: mrlja grinje (472 px) nije mnogo veća od grinje (~415 px) |
+| **LoG** (σ = 6, 8, 10), kao osobina mrlje | – | – | – | među mrljama koje prođu filter razdvaja grinju od lažnih slabo (0,54–0,60; 0,5 = slučajno) |
+| **Lab**: a* uz HSV / a* umjesto H | HSV + a* | 28 | 0,75 | po pikselu a* razdvaja grinju od tijela bolje od H (0,90 prema 0,86), ali u maski ne: lažne mrlje su dijelovi tijela iste boje; a* umjesto H: 22/30, 1,48 |
+| **uklanjanje odsjaja** (white top-hat na V, S < 60, `cv2.inpaint`) | 9 px, prag 30 | 29 | 0,75 | grinja postane malo okruglija (okruglost 0,44 → 0,49), ali pokrivenost ostaje 77 %: odsjaj nije glavni razlog nepotpune maske |
+| **drugi opseg boje** (percentili piksela grinje, sa i bez odsjaja) | sadašnji opseg | 29 | 0,73 | vidi tabelu ispod |
+
+**Opseg boje** (bez uklanjanja odsjaja, sadašnji filter oblika):
+
+| opseg | pokrivenost grinje | mrlja grinje (medijan) | grinja prolazi | lažni po slici |
+|---|---|---|---|---|
+| 15.–85. percentil | 20 % | 80 px | 4 | 0,08 |
+| 10.–90. | 49 % | 268 px | 18 | 0,52 |
+| **sadašnji (#51, #52)** | **77 %** | **472 px** | **29** | **0,73** |
+| 5.–95. | 80 % | 657 px | 27 | 1,13 |
+| 2,5.–97,5. | 96 % | 1351 px | 19 | 1,08 |
+| 1.–99. | 100 % | 5148 px | 11 | 1,13 |
+
+Uži opseg uhvati samo dijelove grinje (mrlja se rascjepka ispod 200 px), a širi pokrije cijelu
+grinju, ali je spoji sa okolnim tijelom iste boje u veliku nepravilnu mrlju (lažne mrlje tada
+postanu nepravilnije, ali i grinja). Sadašnji opseg je između: zadrži najviše grinja.
+
+### Zaključak
+
+- **Ništa se ne ugrađuje u masku kandidata**: nijedna postavka (black-hat, Lab, odsjaj, opseg boje,
+  strožiji oblik) nema manje lažnih kandidata, a da zadrži 29/30 grinja.
+- Razlog je isti za sve metode: lažne mrlje su **dijelovi tijela iste boje kao grinja**, a grinja
+  je u maski nepravilna jer nije jednobojna i dodiruje tijelo. Obrada boje i lokalnog kontrasta ih
+  ne razdvaja bez gubitka grinja.
+- **Kompromisi** (gubitak grinja za manje lažnih), materijal za evaluaciju na val dijelu (#66):
+
+| postavka | grinja prolazi | najveća = grinja | lažni po slici |
+|---|---|---|---|
+| sadašnje | 29 | 22 | 0,73 |
+| odsjaj (9 px, prag 30) + odnos osa ≤ 2,5 | 28 | 22 | 0,63 |
+| odsjaj (9 px, prag 20 ili 13 px, prag 30) + odnos osa ≤ 2,0 | 26 | 21–22 | 0,47 |
+| bez odsjaja, odnos osa ≤ 2,0 | 23 | 19 | 0,38 |
+
+- Uz strožiji filter oblika uklanjanje odsjaja pomaže (26 umjesto 23 grinje), jer su grinje
+  bez odsjaja okruglije.
+- Među mrljama koje prođu filter grinju od lažnih najbolje razdvajaju **odnos osa** (0,74; grinja
+  je okruglija) i **prosječni black-hat** (0,73; grinja je manje lokalno tamna). Mogu biti osobine
+  za fuziju, ali ne i tvrdi filter.
+- U kodu ostaju (sa testovima): `ukloni_odsjaj`, parametar `uslov` u `maska_kandidata`,
+  `min_okruglost` u filteru oblika i `procjena_oznaka` (mjerenje na označenim slikama), da se
+  kompromis u #66 može uključiti parametrom.
+
+### Ograničenja
+
+- 30 grinja i 30 slika sa polenom (train); razlika od 0,1 lažnog po slici je samo 6 mrlja, a jedna
+  grinja je 3 %, pa su male razlike na granici slučajnosti.
+- Izbor između više od 200 postavki na istih 60 slika je blago optimističan; konačna provjera je na
+  val dijelu (#66).
+
+## 8. Poboljšanje klasične grane: boja iz podataka i skor mrlje
+
+Istraživanje #92: `notebooks/92_poboljsanje_klasicne_grane.ipynb`, funkcije u `varoa.klasicno.boja`
+(`histereza`, `popuni_rupe`), `varoa.klasicno.histogram_boje`, `varoa.klasicno.skor_mrlje` i
+`varoa.klasicno.procjena_oznaka` (`kvalitet_grinja`, `lazne_mrlje`), rezultati u
+`results/klasicno_histereza_train.csv`, `klasicno_histogram_boje_train.csv`,
+`klasicno_morfologija_train.csv`, `klasicno_skor_train.csv` i `klasicno_skor_val.csv`.
+
+**Polazište** (dijagnoza grešaka na val dijelu u #66): od 88 promašenih varoa nijedna nije promašena
+zato što maska ne vidi boju, nego zato što je maska uhvati samo djelimično – 54 mrlje su premale, 34
+neokrugle ili izdužene. Pravougaoni opseg boje ("kutija", sekcija 5) ima dvije greške istovremeno:
+svijetla, zasićena sredina grinje ispadne (S iznad 120), a tamni, manje zasićeni dio tijela oko
+grinje uđe, pa se grinja spoji sa tijelom. Sa filterom oblika iz #66 (300 px, odnos osa 1,8,
+okruglost 0,4) prolazi samo 11 od 30 grinja iz #51.
+
+**Pitanje:** koliko se klasična grana može poboljšati ako se granice boje i oblika određuju iz
+podataka umjesto pojedinačnim pragovima po kanalu i po osobini?
+
+**Podaci:** 100 train slika sa grinjom označenih alatom iz #51 (101 grinja; ranijih 30 + 70 novih),
+30 slika sa polenom iz #51 i 200 nasumičnih train slika bez varoe (seed 42). U koraku 4 i sve train
+slike bez varoe (3672). Val dio se koristi samo za izbor praga skora i maske, a test se ne dira.
+
+**Mjere maske** (koraci 1–3, train):
+
+- **dobro pokrivena grinja:** maska pokrije ≥ 70 % elipse oznake, a mrlje koje je dodiruju nisu veće
+  od 2 × elipse;
+- **spojena:** mrlje oko grinje veće od 2 × elipse (grinja se spojila sa tijelom);
+- **lažne / slika:** mrlje ≥ 150 px po slici na 230 slika bez varoe (prije filtera oblika).
+
+Dalje idu maske sa više dobro pokrivenih grinja od sadašnje maske i najviše 5 % više lažnih mrlja.
+
+### Korak 1: histereza boje
+
+Jezgro (uski opseg) + širi opseg koji ulazi u masku samo ako je povezan sa jezgrom, kao kod Canny
+detektora: 3 jezgra × 4 šira opsega i svaki opseg sam (19 maski).
+
+| maska | dobro pokrivene (od 101) | spojene | lažne / slika |
+|---|---|---|---|
+| **sadašnja (kutija)** | **42** | **23** | **0,935** |
+| S do 150 | 47 | 25 | 0,943 |
+| sadašnja + 2,5.–97,5. percentil (histereza) | 41 | 51 | 1,704 |
+| 2,5.–97,5. percentil (bez histereze) | 41 | 51 | 1,704 |
+| S 45–150, V od 40 | 32 | 62 | 1,909 |
+| 1.–99. percentil | 6 | 94 | 2,278 |
+
+**Histereza ne pomaže:** svaka maska sa histerezom daje (skoro) iste brojeve kao sam širi opseg,
+jer na tijelu pčele ima piksela boje jezgra svuda, pa širi opseg "izraste" i iz njih. Svako širenje
+kutije spoji više grinja sa tijelom; jedino S do 150 malo pomaže.
+
+### Korak 2: granice boje iz podataka (omjer histograma)
+
+Za svaku kombinaciju boje (3D histogram, 16 nivoa po kanalu, 4096 polja; Laplaceovo izglađivanje)
+izračuna se koliko je puta češća na označenim grinjama nego na tijelu pčele (histogram
+backprojection, kao `cv2.calcBackProject`, sa omjerom dva histograma). Maska: log10 omjera ≥ prag,
+pa ista morfologija i presjek sa tijelom. Prostor boje HSV i Lab, 9 pragova, sa i bez popunjavanja
+rupa. Mjereno **5-strukom unakrsnom provjerom po slikama** (histogram iz 4 grupe slika, mjerenje na
+petoj), pa nijedna grinja nije mjerena modelom koji ju je vidio.
+
+| maska | dobro pokrivene | spojene | lažne / slika |
+|---|---|---|---|
+| sadašnja (kutija) | 42 | 23 | 0,935 |
+| **LAB omjer ≥ 0** | **69** | 8 | 0,870 |
+| HSV omjer ≥ 0,5 | 65 | 6 | 0,600 |
+| LAB omjer ≥ 0,25 | 63 | 3 | 0,578 |
+| LAB omjer ≥ 0,5 | 56 | 3 | 0,478 |
+| HSV omjer ≥ 0,75 | 53 | 0 | 0,252 |
+
+**Omjer histograma je ključni pomak:** gleda sva tri kanala zajedno, pa svijetla zasićena sredina
+grinje ulazi, a tamno tijelo iste nijanse ne. Više dobro pokrivenih grinja, skoro bez spajanja sa
+tijelom i sa manje lažnih mrlja. **Popunjavanje rupa ne mijenja rezultat:** nova maska nema rupa, a
+kod kutije je "rupa" najčešće otvoreni srp, ne zatvorena rupa (sadašnja maska: pokrivenost 0,76 →
+0,81, ali dobro pokrivenih i dalje 42).
+
+### Korak 3: morfologija
+
+Otvaranje 3 / 5 / 7 / 9 px, sa i bez razdvajanja spojenih mrlja watershedom (`razdvoji_mrlje`, #90).
+
+- **Razdvajanje siječe i grinje** (LAB omjer ≥ 0, otvaranje 5: 69 → 46 dobro pokrivenih), pa se ne koristi.
+- Za LAB omjer ≥ 0 je najbolje otvaranje 5; za strožije maske 3 px (već su čiste, pa jače otvaranje
+  odsiječe rub grinje). Veće otvaranje uvijek smanji lažne mrlje, ali uz gubitak grinja.
+- U korak 4 ide 8 maski sa Pareto fronta (nijedna druga nema i više dobro pokrivenih grinja i manje
+  lažnih mrlja) i sadašnja maska.
+
+### Korak 4: skor mrlje
+
+Umjesto tri pravila oblika (mrlja ispadne čim jedno malo padne) svaka mrlja dobije skor od 0 do 1:
+logistička regresija (standardizovane osobine, balansirane klase) nad 8 osobina – površina (log i
+njen kvadrat), odnos osa, okruglost, konveksnost, debljina (najveća udaljenost od ruba), prosječan
+omjer boje u mrlji i kontrast omjera prema prstenu od 5 px oko mrlje. Primjeri: mrlja koja najviše
+prekriva označenu grinju naspram svih ostalih mrlja (na označenim slikama i na svih 3672 train slike
+bez varoe). **Skor slike** = najveći skor njenih mrlja (0 ako mrlja nema); "varoa" ako je skor ≥ prag.
+
+| maska | AUC slika, train (unakrsno) | AUC slika, val | najbolji prag (val) | P | R | F0.5 |
+|---|---|---|---|---|---|---|
+| LAB omjer ≥ 0, otv. 5 | 0,922 | 0,926 | 0,94 | 0,803 | 0,660 | 0,769 |
+| LAB omjer ≥ 0,25, otv. 3 | 0,950 | 0,944 | 0,93 | 0,848 | 0,751 | 0,826 |
+| HSV omjer ≥ 0,5, otv. 5 | 0,949 | 0,958 | 0,94 | 0,872 | 0,697 | 0,830 |
+| **HSV omjer ≥ 0,75, otv. 3** | **0,961** | **0,965** | **0,98** | **0,964** | **0,573** | **0,848** |
+| sadašnja (kutija) | 0,887 | 0,892 | 0,91 | 0,563 | 0,605 | 0,571 |
+
+Prag po pravilu projekta (P ≥ 95 % uz najveći odziv, inače najveći F0.5); ostale maske u
+`results/klasicno_skor_val.csv`. Train i val AUC su skoro isti, pa nema znakova pretjeranog
+prilagođavanja trainu.
+
+**Najveće težine:** površina (pozitivna) i njen kvadrat (negativan) – skor "voli" veličinu grinje, a
+kažnjava i premale i prevelike mrlje – i prosječan omjer boje u mrlji. Ostale težine se razlikuju od
+maske do maske, jer su osobine međusobno povezane (npr. okruglost i konveksnost), pa ih ne treba
+tumačiti pojedinačno.
+
+### Rezultat
+
+| val dio (980 slika) | P | R | F0.5 | F1 | lažne uzbune |
+|---|---|---|---|---|---|
+| #66: kutija boje + 3 pravila oblika | 0,660 | 0,524 | 0,627 | 0,584 | 50 |
+| **#92: HSV omjer ≥ 0,75, otvaranje 3, skor ≥ 0,98** | **0,964** | **0,573** | **0,848** | 0,719 | **4** |
+
+- **P ≥ 95 % je prvi put dostignut** (u #66 nije bio dostižan ni sa jednom postavkom), uz malo veći odziv.
+- Poboljšanje dolazi uglavnom od **maske boje** (korak 2): ista kutija sa skorom ima AUC 0,892, a nova
+  maska 0,965. Skor "dovrši posao" kad maska više ne rascjepka grinju i ne spaja je sa tijelom.
+- Isti skor uz prag 0,9 daje P 0,84 i R 0,83: za fuziju (#60) je koristan cijeli raspon skora, ne
+  samo izabrani prag.
+
+**Šta je ovdje "klasično", a šta naučeno:** cijeli niz (normalizacija, maska tijela, uklanjanje
+odsjaja, prag na mapi boje, morfologija, mrlje, osobine oblika) je klasična obrada slike. Iz oznaka
+se računaju samo brojevi u tom nizu – kao i ranije (opseg boje u #51 su percentili označenih piksela,
+pragovi oblika u #66 izabrani na val dijelu), samo detaljnije: tabela omjera boje umjesto 6 granica
+kutije i težine 8 ručno definisanih osobina umjesto tri praga. Za razliku od CNN-a, koji iz sirovih
+piksela sam uči šta gleda (~11 miliona parametara), ovdje su osobine definisane ručno, a model ima
+4096 + 8 brojeva i može se objasniti (mapa omjera boje, težine osobina).
+
+**Naučeni model** (histogram boje, maska, težine skora i prag) je u
+`putanje.modeli/klasicno_model.json`, **van repoa** kao i CNN modeli: pravi ga notebook 92 iz
+lokalnih oznaka (#51), a razmjenjuje se kao CNN modeli. `skor_mrlje.skor_slike` radi cijeli niz za
+jednu originalnu sliku iz tog modela.
+
+### Ograničenja
+
+- Preciznost 0,964 počiva na 4 lažne uzbune: jedna-dvije više i P pada ispod 95 %. Prag 0,98 je
+  visok, pa test može dati nešto slabiji rezultat.
+- Na val dijelu se biralo između 9 maski × 95 pragova, pa je val rezultat blago optimističan;
+  pošten broj daje test, jednom, u #66.
+- Model boje i skora je naučen na 101 grinji sa 100 slika; mjere na trainu su iz unakrsne provjere.
+- Dio mrlja i dalje "curi" u tijelo preko tankih mostova (izrezi u notebooku); morfologija to ne
+  rješava bez gubitka grinja.
+
+## 9. Evaluacija klasične grane na val i test dijelu
+
+Issue #66: `notebooks/66_klasicna_grana.ipynb`, `varoa.klasicno.evaluacija` (`skorovi_dijela`,
+`metrike_skora`), rezultati u `results/klasicno_metrike.csv`.
+
+**Pitanje:** koliko dobro klasična obrada slike (boja i oblik) sama prepoznaje varou?
+
+**Metoda:** model iz #92 (sekcija 8) – HSV omjer boje ≥ 0,75, otvaranje 3 px, skor mrlje
+(logistička regresija nad osobinama oblika i boje), skor slike = najveći skor mrlje; "varoa" ako je
+skor slike ≥ 0,98. Maska, model i prag su izabrani na val dijelu u #92; ovdje se ništa ne bira. Za
+poređenje: prvobitna metoda iz #66 – pravougaoni opseg boje (H 138–173, S 60–120, V 66–198, uklanjanje
+odsjaja) i pravila oblika izabrana mrežom postavki na val dijelu (površina ≥ 300 px, odnos osa ≤ 1,8,
+okruglost ≥ 0,4), "varoa" ako je bar jedan kandidat. Test je pokrenut **jednom**, za obje metode.
+
+### Rezultati
+
+| dio | metoda | P | R | F0.5 | F1 | tp | fp | fn | tn | AUC |
+|---|---|---|---|---|---|---|---|---|---|---|
+| val | skor (#92) | 0,964 | 0,573 | 0,848 | 0,719 | 106 | 4 | 79 | 791 | 0,965 |
+| val | pravila (#66) | 0,660 | 0,524 | 0,627 | 0,584 | 97 | 50 | 88 | 745 | – |
+| **test** | **skor (#92)** | **1,000** | **0,544** | **0,856** | 0,705 | 99 | **0** | 83 | 797 | **0,970** |
+| test | pravila (#66) | 0,596 | 0,495 | 0,573 | 0,541 | 90 | 61 | 92 | 736 | – |
+
+- Na testu (979 slika, 182 sa varoom) klasična grana nema **nijednu lažnu uzbunu** i nađe 54 % varoa;
+  F0.5 0,856 je isti kao na val dijelu (0,848), a AUC 0,970 (val 0,965) – rezultat sa val dijela se
+  potvrdio, bez znakova pretjeranog prilagođavanja izboru na val dijelu.
+- Prvobitna metoda na testu ima 61 lažnu uzbunu (P 0,596): poboljšanje iz #92 se potvrdilo i na testu.
+- Preciznost 1,000 ne znači da lažnih uzbuna nikad nema: na val dijelu ih je bilo 4 od 795 slika bez
+  varoe, pa se i na novim slikama mogu očekivati rijetke lažne uzbune.
+
+**Skor na nekoliko pragova (test, samo informacija – prag se ne mijenja poslije testa):**
+
+| prag | P | R | F0.5 | fp | fn |
+|---|---|---|---|---|---|
+| 0,50 | 0,486 | 0,956 | 0,539 | 184 | 8 |
+| 0,70 | 0,618 | 0,934 | 0,663 | 105 | 12 |
+| 0,80 | 0,708 | 0,918 | 0,742 | 69 | 15 |
+| 0,90 | 0,844 | 0,835 | 0,843 | 28 | 30 |
+| 0,95 | 0,957 | 0,736 | 0,903 | 6 | 48 |
+| **0,98** (izabran na val) | **1,000** | **0,544** | **0,856** | **0** | **83** |
+
+Prag 0,95 bi na testu dao veći F0.5 (0,903), ali je prag izabran na val dijelu prije testa (pravilo
+P ≥ 95 % uz najveći odziv) i ne mijenja se na osnovu testa. Za fuziju (#60) je koristan cijeli raspon:
+skor slike je broj 0–1, a ne samo odluka "da/ne".
+
+### Najčešće greške (val dio)
+
+Izrezi po slici (slika, mapa omjera boje, maska, mrlje sa skorom) su lokalni (`putanje.rezultati/66_klasicno/`).
+
+**Promašene varoe (79): maska nađe grinju, ali skor ostane ispod praga.**
+
+- Ni kod jedne promašene varoe razlog nije "nema mrlja": mrlja na grinji postoji, ali je njen skor ispod 0,98.
+- Većina je blizu praga: 30 ima skor 0,95–0,98, 17 između 0,9 i 0,95, 12 između 0,8 i 0,9, 12 između
+  0,5 i 0,8, a samo 8 ispod 0,5. Glavni razlog promašaja je visok prag, koji pravilo P ≥ 95 % traži.
+- Najbolja mrlja promašenih varoa je manja (medijan 249 naspram 370 px kod pogođenih), manje okrugla
+  (0,56 naspram 0,70), tanja (debljina 7,0 naspram 8,8 px) i slabije boje grinje (omjer 1,44 naspram 1,70).
+- Na izrezima se vide tri tipa: **mala ili djelimično vidljiva grinja** (na rubu zatka, između
+  segmenata), **grinja ispod krila ili zamućena** (blijeđa, pa slabija boja i nepravilna mrlja) i
+  **grinja na prsima** (dlakava, tamna okolina, pa se mrlja ponekad spoji sa okolinom).
+
+**Lažne uzbune (4): sve imaju skor 0,99.** Na sve četiri slike pčela ima izrazito roze/ljubičast ton
+cijelog tijela (osvjetljenje ili kamera), pa je dio zatka ili prsa iste boje kao grinja i okruglog
+oblika. Nekoliko od tih mrlja izgleda slično grinji, pa ih vrijedi provjeriti u #59 (provjera oznaka).
+
+### Ograničenja
+
+- Odziv je oko 55 %: klasična grana sama propusti skoro polovinu varoa (uz prag izabran za visoku
+  preciznost); niži prag daje veći odziv uz više lažnih uzbuna (tabela iznad).
+- Greške su opisane na val dijelu; na testu su samo prebrojane.
+- Model (#92) je naučen na 101 grinji sa 100 train slika; roze/ljubičast ton pčele je slabo zastupljen.

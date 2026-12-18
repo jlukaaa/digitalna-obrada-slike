@@ -1,0 +1,57 @@
+maska,boja,otvaranje,razdvajanje,dobro_pokrivene,spojene,bez_maske,broj_grinja,pokrivenost_med,omjer_med,lazne_po_slici,lazne_na_slikama_sa_grinjom
+"sadašnji, otvaranje 3",sadašnji,3,False,47,33,0,101,0.839,1.35,1.152,1.55
+"sadašnji, otvaranje 3 + razdvajanje",sadašnji,3,True,41,19,0,101,0.735,1.07,0.826,1.22
+"sadašnji, otvaranje 5",sadašnji,5,False,42,23,0,101,0.762,1.14,0.935,1.4
+"sadašnji, otvaranje 5 + razdvajanje",sadašnji,5,True,30,18,0,101,0.64,0.91,0.726,1.0
+"sadašnji, otvaranje 7",sadašnji,7,False,34,17,2,101,0.671,0.96,0.8,1.12
+"sadašnji, otvaranje 7 + razdvajanje",sadašnji,7,True,23,12,2,101,0.561,0.76,0.617,0.84
+"sadašnji, otvaranje 9",sadašnji,9,False,22,11,9,101,0.529,0.72,0.639,0.84
+"sadašnji, otvaranje 9 + razdvajanje",sadašnji,9,True,15,7,9,101,0.414,0.54,0.487,0.6
+"S do 150, otvaranje 3",S do 150,3,False,52,34,0,101,0.893,1.42,1.152,1.55
+"S do 150, otvaranje 3 + razdvajanje",S do 150,3,True,50,20,0,101,0.842,1.15,0.83,1.2
+"S do 150, otvaranje 5",S do 150,5,False,47,25,0,101,0.872,1.21,0.943,1.4
+"S do 150, otvaranje 5 + razdvajanje",S do 150,5,True,46,18,0,101,0.784,1.0,0.717,1.0
+"S do 150, otvaranje 7",S do 150,7,False,47,20,2,101,0.84,1.14,0.8,1.11
+"S do 150, otvaranje 7 + razdvajanje",S do 150,7,True,45,14,2,101,0.763,0.97,0.609,0.86
+"S do 150, otvaranje 9",S do 150,9,False,43,15,4,101,0.773,1.02,0.63,0.88
+"S do 150, otvaranje 9 + razdvajanje",S do 150,9,True,38,10,4,101,0.663,0.84,0.474,0.63
+"LAB omjer ≥ 0, otvaranje 3",LAB omjer ≥ 0,3,False,61,19,0,101,0.856,1.22,1.226,1.62
+"LAB omjer ≥ 0, otvaranje 3 + razdvajanje",LAB omjer ≥ 0,3,True,52,9,0,101,0.765,0.96,0.839,0.99
+"LAB omjer ≥ 0, otvaranje 5",LAB omjer ≥ 0,5,False,69,8,0,101,0.825,1.03,0.87,0.93
+"LAB omjer ≥ 0, otvaranje 5 + razdvajanje",LAB omjer ≥ 0,5,True,46,7,0,101,0.74,0.81,0.626,0.61
+"LAB omjer ≥ 0, otvaranje 7",LAB omjer ≥ 0,7,False,64,8,1,101,0.816,0.95,0.691,0.69
+"LAB omjer ≥ 0, otvaranje 7 + razdvajanje",LAB omjer ≥ 0,7,True,48,4,1,101,0.711,0.77,0.526,0.5
+"LAB omjer ≥ 0, otvaranje 9",LAB omjer ≥ 0,9,False,64,4,5,101,0.805,0.89,0.535,0.52
+"LAB omjer ≥ 0, otvaranje 9 + razdvajanje",LAB omjer ≥ 0,9,True,48,0,5,101,0.692,0.72,0.417,0.35
+"LAB omjer ≥ 0.25, otvaranje 3",LAB omjer ≥ 0.25,3,False,66,5,0,101,0.789,0.91,0.713,0.97
+"LAB omjer ≥ 0.25, otvaranje 3 + razdvajanje",LAB omjer ≥ 0.25,3,True,47,3,0,101,0.698,0.73,0.517,0.6
+"LAB omjer ≥ 0.25, otvaranje 5",LAB omjer ≥ 0.25,5,False,63,3,0,101,0.772,0.85,0.578,0.68
+"LAB omjer ≥ 0.25, otvaranje 5 + razdvajanje",LAB omjer ≥ 0.25,5,True,42,1,0,101,0.647,0.68,0.413,0.42
+"LAB omjer ≥ 0.25, otvaranje 7",LAB omjer ≥ 0.25,7,False,62,2,1,101,0.751,0.83,0.474,0.5
+"LAB omjer ≥ 0.25, otvaranje 7 + razdvajanje",LAB omjer ≥ 0.25,7,True,37,1,1,101,0.636,0.67,0.413,0.31
+"LAB omjer ≥ 0.25, otvaranje 9",LAB omjer ≥ 0.25,9,False,54,1,5,101,0.715,0.76,0.387,0.34
+"LAB omjer ≥ 0.25, otvaranje 9 + razdvajanje",LAB omjer ≥ 0.25,9,True,28,0,5,101,0.594,0.61,0.313,0.25
+"LAB omjer ≥ 0.5, otvaranje 3",LAB omjer ≥ 0.5,3,False,65,5,0,101,0.788,0.91,0.67,0.91
+"LAB omjer ≥ 0.5, otvaranje 3 + razdvajanje",LAB omjer ≥ 0.5,3,True,45,3,0,101,0.679,0.72,0.439,0.53
+"LAB omjer ≥ 0.5, otvaranje 5",LAB omjer ≥ 0.5,5,False,56,3,0,101,0.754,0.84,0.478,0.56
+"LAB omjer ≥ 0.5, otvaranje 5 + razdvajanje",LAB omjer ≥ 0.5,5,True,38,1,0,101,0.63,0.67,0.313,0.38
+"LAB omjer ≥ 0.5, otvaranje 7",LAB omjer ≥ 0.5,7,False,46,1,2,101,0.683,0.76,0.378,0.41
+"LAB omjer ≥ 0.5, otvaranje 7 + razdvajanje",LAB omjer ≥ 0.5,7,True,31,0,2,101,0.569,0.6,0.3,0.24
+"LAB omjer ≥ 0.5, otvaranje 9",LAB omjer ≥ 0.5,9,False,37,1,12,101,0.603,0.63,0.291,0.27
+"LAB omjer ≥ 0.5, otvaranje 9 + razdvajanje",LAB omjer ≥ 0.5,9,True,20,0,12,101,0.492,0.49,0.243,0.19
+"HSV omjer ≥ 0.5, otvaranje 3",HSV omjer ≥ 0.5,3,False,63,16,0,101,0.872,1.12,0.878,1.02
+"HSV omjer ≥ 0.5, otvaranje 3 + razdvajanje",HSV omjer ≥ 0.5,3,True,57,5,0,101,0.784,0.88,0.526,0.62
+"HSV omjer ≥ 0.5, otvaranje 5",HSV omjer ≥ 0.5,5,False,65,6,1,101,0.818,0.94,0.6,0.68
+"HSV omjer ≥ 0.5, otvaranje 5 + razdvajanje",HSV omjer ≥ 0.5,5,True,51,3,1,101,0.721,0.76,0.339,0.4
+"HSV omjer ≥ 0.5, otvaranje 7",HSV omjer ≥ 0.5,7,False,59,4,1,101,0.774,0.88,0.383,0.47
+"HSV omjer ≥ 0.5, otvaranje 7 + razdvajanje",HSV omjer ≥ 0.5,7,True,42,3,1,101,0.663,0.72,0.252,0.33
+"HSV omjer ≥ 0.5, otvaranje 9",HSV omjer ≥ 0.5,9,False,46,2,9,101,0.693,0.77,0.257,0.28
+"HSV omjer ≥ 0.5, otvaranje 9 + razdvajanje",HSV omjer ≥ 0.5,9,True,41,0,9,101,0.582,0.6,0.196,0.21
+"HSV omjer ≥ 0.75, otvaranje 3",HSV omjer ≥ 0.75,3,False,60,2,1,101,0.781,0.86,0.422,0.35
+"HSV omjer ≥ 0.75, otvaranje 3 + razdvajanje",HSV omjer ≥ 0.75,3,True,44,0,1,101,0.665,0.69,0.239,0.16
+"HSV omjer ≥ 0.75, otvaranje 5",HSV omjer ≥ 0.75,5,False,53,0,1,101,0.705,0.77,0.252,0.19
+"HSV omjer ≥ 0.75, otvaranje 5 + razdvajanje",HSV omjer ≥ 0.75,5,True,33,0,1,101,0.571,0.61,0.161,0.11
+"HSV omjer ≥ 0.75, otvaranje 7",HSV omjer ≥ 0.75,7,False,39,0,6,101,0.592,0.67,0.183,0.13
+"HSV omjer ≥ 0.75, otvaranje 7 + razdvajanje",HSV omjer ≥ 0.75,7,True,25,0,6,101,0.463,0.48,0.143,0.08
+"HSV omjer ≥ 0.75, otvaranje 9",HSV omjer ≥ 0.75,9,False,31,0,28,101,0.516,0.52,0.143,0.08
+"HSV omjer ≥ 0.75, otvaranje 9 + razdvajanje",HSV omjer ≥ 0.75,9,True,21,0,28,101,0.396,0.4,0.109,0.04
