@@ -184,6 +184,19 @@ python -m varoa.predikcija --model <putanja do .pt> slika1.png slika2.png
 Evaluacija upisuje izabrani prag u metapodatke modela (isti `.pt` fajl; težine se ne
 mijenjaju), a rezultate zapisuje u `results/cnn_metrike_val.csv` (odnosno `cnn_metrike_test.csv`).
 
+### Klasična grana
+
+```bash
+python -m varoa.klasicno.evaluacija --dio val        # skor slike 0–1 iz naučenog modela i metrike
+python -m varoa.klasicno.evaluacija --dio test       # test dio – SAMO JEDNOM
+```
+
+Model (mapa boje iz omjera histograma, skor mrlje i prag) je u `putanje.modeli/klasicno_model.json`,
+van repoa kao CNN modeli; pravi ga `notebooks/92_poboljsanje_klasicne_grane.ipynb` iz lokalnih
+oznaka (#51). Skor po slici ide u `putanje.rezultati/66_klasicno/skor_<dio>.csv` (ulaz za fuziju),
+a metrike na val i test dijelu u `results/klasicno_metrike.csv` (`notebooks/66_klasicna_grana.ipynb`).
+`--metoda pravila` daje prvobitnu metodu (opseg boje i pravila oblika iz `configs/klasicno.yaml`).
+
 ## Testovi i provjera koda
 
 Isto što radi CI na svakom Pull Requestu:

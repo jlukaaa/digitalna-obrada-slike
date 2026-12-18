@@ -9,7 +9,8 @@ import pytest
 from PIL import Image
 
 from varoa.klasicno.evaluacija import (
-    izaberi_postavku, metrike_klasicne, mrlje_slike, osobine_dijela, osobine_za_filter, slike_dijela,
+    izaberi_postavku, metrike_klasicne, metrike_skora, mrlje_slike, osobine_dijela, osobine_za_filter, skorovi_dijela,
+    slike_dijela,
 )
 from varoa.klasicno.oblik import KLJUCEVI, osobine_slike
 from varoa.klasicno.predobrada import ucitaj_postavke
@@ -82,4 +83,50 @@ def test_osobine_dijela(tmp_path):
     assert t["oznaka"].tolist() == [1, 0]
     assert t["broj_kandidata"].tolist() == [1, 0]
     m = metrike_klasicne(t["oznaka"], t["broj_kandidata"])
+    assert m["preciznost"] == 1.0 and m["odziv"] == 1.0
+
+
+# ---------- skor iz naučenog modela (#92) ----------
+
+def test_metrike_skora():
+    m = metrike_skora([1, 1, 0, 0], [0.99, 0.5, 0.97, 0.1], prag=0.98)
+    assert (m["tp"], m["fp"], m["fn"], m["tn"]) == (1, 0, 1, 2)
+    assert m["f1"] == pytest.approx(2 / 3)
+
+
+def test_skorovi_dijela(tmp_path):
+    from varoa.klasicno.histogram_boje import napravi_model, u_prostor
+    from varoa.klasicno.predobrada import normalizuj
+    from varoa.klasicno.skor_mrlje import OSOBINE
+    from varoa.klasicno.tijelo import maska_tijela
+
+    with open(tmp_path / "podjela.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, ["ime", "klasa", "dio"])
+        w.writeheader()
+        w.writerows([{"ime": "a.png", "klasa": "varoa", "dio": "val"},
+                     {"ime": "b.png", "klasa": "bez_varoe", "dio": "val"}])
+    slike = {}
+    for ime, klasa, grinja in (("a.png", "varoa", True), ("b.png", "bez_varoe", False)):
+        (tmp_path / "val" / klasa).mkdir(parents=True, exist_ok=True)
+        slike[ime], postavke = _pcela(grinja)
+        Image.fromarray(slike[ime]).save(tmp_path / "val" / klasa / ime)
+    postavke = dict(postavke, odsjaj=dict(postavke["odsjaj"], ukljuceno=False))
+
+    # model boje iz normalizovane slike sa grinjom: elipsa grinje naspram ostatka tijela
+    norm = normalizuj(slike["a.png"], postavke["normalizacija"])
+    tijelo = maska_tijela(norm, postavke["normalizacija"]["referenca_pozadine"], **postavke["maska_tijela"]) > 0
+    grinja = np.zeros(tijelo.shape, np.uint8)
+    cv2.ellipse(grinja, (75, 130), (12, 11), 0, 0, 360, 1, -1)
+    lab = u_prostor(norm, "lab")
+    tezine = [0.0] * len(OSOBINE)
+    tezine[OSOBINE.index("omjer_srednji")] = 3.0
+    model = {"boja": napravi_model(lab[(grinja > 0) & tijelo], lab[(grinja == 0) & tijelo], "lab"),
+             "maska": {"prag_omjera": 0.5, "otvaranje": 3, "zatvaranje": 3},
+             "skor": {"srednja": [0.0] * len(OSOBINE), "std": [1.0] * len(OSOBINE), "tezine": tezine,
+                      "presjek": -1.0},
+             "prag_slike": 0.5}
+    t = skorovi_dijela(tmp_path, "val", model, postavke, napredak=False)
+    assert list(t.columns) == ["ime", "oznaka", "skor"] and t["oznaka"].tolist() == [1, 0]
+    assert t["skor"].iloc[0] > 0.9 and t["skor"].iloc[1] == 0.0
+    m = metrike_skora(t["oznaka"], t["skor"], model["prag_slike"])
     assert m["preciznost"] == 1.0 and m["odziv"] == 1.0
