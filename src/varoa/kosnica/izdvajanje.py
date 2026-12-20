@@ -17,6 +17,8 @@ import yaml
 
 from varoa.konfiguracija import KORIJEN_REPOA
 
+from dataclasses import dataclass
+
 FAJL_POSTAVKI = KORIJEN_REPOA / "configs" / "kosnica.yaml"
 
 
@@ -78,3 +80,84 @@ def histereza(tamnjenje: np.ndarray, nizak: float, visok: float) -> np.ndarray:
     jake = np.unique(oznake[tamnjenje > visok])
     jake = jake[jake > 0]                          # 0 je pozadina
     return np.isin(oznake, jake)
+
+def osobine_mrlje(maska: np.ndarray) -> dict:
+    """Oblik jedne mrlje: dužina i širina (ose elipse istih momenata), ugao velike ose, površina, solidnost."""
+    m = maska.astype(np.uint8)
+    mom = cv2.moments(m, binaryImage=True)
+    povrsina = mom["m00"]
+    a, b, c = mom["mu20"] / povrsina, mom["mu11"] / povrsina, mom["mu02"] / povrsina   # kovarijansa piksela
+    d = np.sqrt(((a - c) / 2) ** 2 + b ** 2)
+    l1, l2 = (a + c) / 2 + d, (a + c) / 2 - d          # varijansa duž velike i male ose
+    ugao = 0.5 * np.degrees(np.arctan2(2 * b, a - c))  # ugao velike ose od x-ose (y ide prema dolje)
+
+    konture, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    omotac = cv2.contourArea(cv2.convexHull(np.vstack(konture)))
+    return {
+        "povrsina": float(povrsina),
+        "duzina": float(4 * np.sqrt(l1)),
+        "sirina": float(4 * np.sqrt(max(l2, 0))),
+        "ugao": float(ugao),
+        "solidnost": float(povrsina / max(omotac, 1)),
+    }
+
+@dataclass
+class Izrez:
+    """Jedna mrlja sa slike košnice; razlog=None znači dobra pčela."""
+    slika: np.ndarray                    # RGB isječak iz ORIGINALNE slike (okvir + 10 % margine)
+    maska: np.ndarray                    # maska mrlje na isječku (bool)
+    okvir: tuple[int, int, int, int]     # x, y, širina, visina isječka u originalnoj slici
+    ugao: float                          # velika osa od x-ose, stepeni, u smjeru kazaljke (y prema dolje)
+    duzina: float                        # px originalne slike
+    sirina: float
+    solidnost: float
+    pov_rel: float                       # površina / očekivana površina pčele
+    razlog: str | None = None            # None = dobra; inače "rub", "premala", "izduzena", "spojene"
+
+
+def razlog_odbacivanja(o: dict, na_rubu: bool, p: dict) -> str | None:
+    """o: osobine u px ORIGINALNE slike (duzina, sirina, solidnost, pov_rel). Redoslijed je bitan."""
+    D = p["duzina_pcele"]
+    if na_rubu:
+        return "rub"
+    if o["pov_rel"] < p["min_povrsina"]:
+        return "premala"
+    if o["sirina"] / o["duzina"] < p["min_odnos"]:
+        return "izduzena"
+    if (o["pov_rel"] > p["max_povrsina"] or o["duzina"] > p["max_duzina"] * D
+            or o["sirina"] > p["max_sirina"] * D or o["solidnost"] < p["min_solidnost"]):
+        return "spojene"
+    return None
+
+
+def izdvoji_pcele(slika: np.ndarray, postavke: dict | None = None) -> list[Izrez]:
+    """Sve mrlje sa slike košnice, svaka sa razlogom (None = dobra pčela)."""
+    p = postavke or ucitaj_postavke()
+    s, D = p["radna_skala"], p["duzina_pcele"]
+    pov_pcele = np.pi / 4 * D * p["udio_sirine"] * D
+    m = maska_pcela(slika, p)
+    n, oznake, stat, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
+    H, W = slika.shape[:2]
+
+    izrezi = []
+    for k in range(1, n):
+        x, y, w, h, pov = stat[k]
+        if pov < p["min_px_radna"]:
+            continue
+        o = osobine_mrlje(oznake[y:y + h, x:x + w] == k)
+        o = {"duzina": o["duzina"] / s, "sirina": o["sirina"] / s, "ugao": o["ugao"],
+             "solidnost": o["solidnost"], "pov_rel": o["povrsina"] / s**2 / pov_pcele}
+        na_rubu = x == 0 or y == 0 or x + w == m.shape[1] or y + h == m.shape[0]
+
+        mx, my = round(0.1 * w), round(0.1 * h)                     # margina 10 % (radna slika)
+        x0, y0 = max(0, round((x - mx) / s)), max(0, round((y - my) / s))
+        x1, y1 = min(W, round((x + w + mx) / s)), min(H, round((y + h + my) / s))
+        maska_rad = (oznake[max(0, y - my):y + h + my, max(0, x - mx):x + w + mx] == k).astype(np.uint8)
+        maska = cv2.resize(maska_rad, (x1 - x0, y1 - y0), interpolation=cv2.INTER_NEAREST) > 0
+
+        izrezi.append(Izrez(
+            slika=slika[y0:y1, x0:x1].copy(), maska=maska, okvir=(x0, y0, x1 - x0, y1 - y0),
+            ugao=o["ugao"], duzina=o["duzina"], sirina=o["sirina"], solidnost=o["solidnost"],
+            pov_rel=o["pov_rel"], razlog=razlog_odbacivanja(o, na_rubu, p),
+        ))
+    return izrezi

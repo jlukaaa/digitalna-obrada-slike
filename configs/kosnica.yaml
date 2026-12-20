@@ -5,3 +5,12 @@ prag_nizak: 0.25           # histereza: dokle se pčela širi (cijela silueta; s
 prag_visok: 0.40           # histereza: mrlja ostaje samo ako ima bar jedan piksel tamniji od ovoga
 udio_debljine_noge: 0.03   # radijus otvaranja (uklanja noge i antene) kao udio dužine pčele
 udio_sigme: 0.02           # Gaussovo zamućenje mape tamnjenja prije praga (sigma kao udio dužine pčele)
+# filteri mrlja – prve granice iz slika 05 i 08 (#100), provjeriti na cijelom uzorku
+min_px_radna: 50           # sitniji otpaci (px RADNE slike) se ne vraćaju uopšte
+udio_sirine: 0.5           # očekivana pčela sa krilima: elipsa D × 0,5·D (za pov_rel)
+min_povrsina: 0.5          # pov_rel ispod → "premala" (dio pčele, otpad)
+min_odnos: 0.3             # širina/dužina ispod → "izduzena" (letvice, prorezi)
+max_povrsina: 1.8          # pov_rel iznad → "spojene"
+max_duzina: 1.5            # × D; duže → "spojene"
+max_sirina: 0.9            # × D; šire → "spojene"
+min_solidnost: 0.7         # ispod → "spojene"
