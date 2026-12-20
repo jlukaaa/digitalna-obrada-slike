@@ -1,0 +1,5 @@
+# Odluka za jednu pčelu u interfejsu (#102). Pragovi izabrani na val dijelu (#60), provjereni na testu (#107).
+model_cnn: resnet18_20261212_1819.pt   # ime fajla u putanje.modeli (sam model je van repoa)
+model_klasicno: klasicno_model.json    # ime fajla u putanje.modeli
+prag_klasicno: 0.93                    # isto kao fuzija.PRAG_KLASICNO
+prag_sigurnog_cnn: null                # "siguran CNN" (0.95) isključen dok se ne provjeri na slikama iz košnice (#105)

@@ -17,8 +17,12 @@ from PIL import Image
 from varoa.podaci.dataset import KLASE
 from varoa.podaci.transformacije import za_evaluaciju
 
-PODRAZUMIJEVANI_PRAG = 0.5
+import yaml
 
+from varoa.konfiguracija import KORIJEN_REPOA
+
+PODRAZUMIJEVANI_PRAG = 0.5
+FAJL_FUZIJE = KORIJEN_REPOA / "configs" / "fuzija.yaml"
 
 @dataclass
 class Rezultat:
@@ -51,6 +55,34 @@ def predvidi(slika: Image.Image | str | Path, model, meta: dict) -> Rezultat:
     prag = meta.get("prag", PODRAZUMIJEVANI_PRAG)
     klasa = KLASE[1] if p >= prag else KLASE[0]
     return Rezultat(klasa, p, prag)
+
+@dataclass
+class Modeli:
+    """Sve što treba za analizu jedne pčele; učitava se jednom, pri pokretanju interfejsa."""
+    cnn: torch.nn.Module
+    meta: dict                 # metapodaci CNN-a; meta["prag"] upisan u evaluaciji (#86)
+    klasicno: dict             # model klasične grane (#92), iz klasicno_model.json
+    postavke_klasicno: dict    # configs/klasicno.yaml
+    fuzija: dict               # configs/fuzija.yaml
+
+
+def ucitaj_modele(putanje: dict | None = None, uredjaj: str | None = None) -> Modeli:
+    """CNN, klasična grana i postavke fuzije; imena modela iz configs/fuzija.yaml, folder iz putanje.modeli."""
+    from varoa.klasicno.predobrada import ucitaj_postavke
+    from varoa.klasicno.skor_mrlje import ucitaj_model
+    from varoa.konfiguracija import ucitaj_konfiguraciju
+    from varoa.model.checkpoint import ucitaj
+
+    putanje = putanje or ucitaj_konfiguraciju()["putanje"]
+    uredjaj = uredjaj or ("cuda" if torch.cuda.is_available() else "cpu")
+    with open(FAJL_FUZIJE, encoding="utf-8") as f:
+        fuzija = yaml.safe_load(f)
+
+    cnn, meta = ucitaj(Path(putanje["modeli"]) / fuzija["model_cnn"], uredjaj)
+    if "prag" not in meta:
+        raise ValueError("CNN model nema prag – prvo pokreni: python -m varoa.evaluacija --model <.pt>")
+    klasicno = ucitaj_model(Path(putanje["modeli"]) / fuzija["model_klasicno"])
+    return Modeli(cnn, meta, klasicno, ucitaj_postavke(), fuzija)
 
 
 def main(argv: list[str] | None = None) -> None:
