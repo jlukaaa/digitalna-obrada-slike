@@ -730,7 +730,7 @@ Ručni pregled 46 dobrih izreza: **33 cijele, oštre, pojedinačne pčele**, 8 c
 mekših, 5 problematičnih (odraz u staklu, komad letvice u masci, djelimično u traci ulaza, 2 × maska samo
 na dijelu pčele). **Nijedan izrez nema dvije pčele.** Na praznim slikama nema nijedne dobre mrlje.
 
-Testovi (`tests/test_kosnica_izdvajanje.py`, umjetne slike): jedna pčela (dužina i ugao), prazna slika,
+Testovi (`tests/tests/test_izdvajanje.py`, umjetne slike): jedna pčela (dužina i ugao), prazna slika,
 sjena, ukrštene pčele, pčela na rubu, prorez uz letvicu, mutna pčela. Test ukrštenih pčela je otkrio
 pravilo koje je falilo (širina/dužina > 0,8).
 
