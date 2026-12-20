@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 from PIL import Image
 
-from varoa.fuzija import cnn_po_slici, prag_potvrde, pravilo_i, PROVJERI, VAROA, odluka, prag_slaganja
+from varoa.fuzija import cnn_po_slici, prag_potvrde, pravilo_i, PROVJERI, VAROA, odluka, prag_slaganja, rezime_odluka
 
 
 def test_pravilo_i():
@@ -83,3 +83,14 @@ def test_odluka_siguran_cnn_ispod_praga_greska():
     t = pd.DataFrame({"p_cnn": [0.9], "skor_klasicno": [0.2]})
     with pytest.raises(ValueError, match="prag_sigurnog_cnn"):
         odluka(t, 0.7, 0.5, prag_sigurnog_cnn=0.6)
+
+def test_rezime_odluka():
+    # 3 varoe (CNN i klasika da, CNN da/klasika ne, obje ne) i 2 bez varoe (obje ne, klasika da)
+    t = pd.DataFrame({"oznaka": [1, 1, 1, 0, 0],
+                      "p_cnn": [0.9, 0.9, 0.1, 0.1, 0.1],
+                      "skor_klasicno": [0.9, 0.1, 0.1, 0.1, 0.9]})
+    r = rezime_odluka(t, 0.5, 0.5)
+    brojevi = (r["varoa_tacno"], r["nema_tacno"], r["lazne_uzbune"], r["promasene"], r["provjeri_rucno"])
+    assert brojevi == (1, 1, 0, 1, 2)
+    assert r["preciznost"] == 1.0
+    assert r["odziv"] == pytest.approx(1 / 3)

@@ -651,3 +651,31 @@ B ima P = 1,000 i R = 0,800, a B + CNN ≥ 0,95 ima P = 1,000 i R = 0,978.
 - Na val dijelu CNN je uvijek u pravu, pa val uvijek "preporučuje" da se sluša CNN. Pravilo
   "siguran CNN" se zato uključuje u interfejsu tek nakon provjere na slikama iz naše košnice (v0.6):
   tamo CNN može biti siguran i pogrešan, a baš tada klasična grana treba da kaže "provjeri".
+
+## 11. Konačna evaluacija na test dijelu (#107)
+
+Test dio (979 slika, 182 sa varoom) pokrenut je **jednom**, sa pragovima izabranim na val dijelu
+prije testa: CNN 0,7206 (iz modela), klasika sama 0,98, klasika u fuziji 0,93, "siguran CNN" 0,95.
+Kod je pushan prije pokretanja testa; poslije testa ništa nije mijenjano.
+
+| varijanta | val P / R | test P / R | test lažne uzbune | test provjeri ručno |
+|---|---|---|---|---|
+| samo CNN | 1,000 / 1,000 | 0,994 / 0,984 | 1 | – |
+| samo klasično (#96) | 0,964 / 0,573 | 1,000 / 0,544 | 0 | – |
+| fuzija B | 1,000 / 0,800 | 0,993 / 0,791 | 1 | 51 (5,2%) |
+| fuzija B + CNN ≥ 0,95 | 1,000 / 0,978 | 0,994 / 0,978 | 1 | 17 (1,7%) |
+
+Kod fuzije se "provjeri ručno" računa kao "nema varoe", pa je odziv donja granica.
+Rezultati su u `results/cnn_metrike_test.csv` i `results/fuzija_varijante_test.csv`.
+
+**Test potvrđuje val:** pad je mali kod svih varijanti, pa izbori pragova na val dijelu nisu
+bili slučajni.
+
+**Pregled grešaka (poslije testa, bez izmjena):** CNN griješi na 4 slike, a na sve 4 se klasična
+grana slaže s njim, pa ih fuzija ne može popraviti.
+- Lažna uzbuna (CNN 0,93, klasika 0,95): na zatku je tamnocrvena ovalna mrlja koja izgleda kao
+  grinja – vjerovatno greška u oznaci (vidi Tačnost oznaka u `dataset.md`, ~1% upitnih).
+- 3 promašene varoe (CNN 0,00–0,19, klasika 0,76–0,89): grinja nije jasno vidljiva – mutna,
+  ispod krila ili stopljena s bojom pčele. Klasika reaguje na boju, ali ispod praga 0,93;
+  sa nižim pragom te slike bi išle na ručnu provjeru umjesto da budu promašene. Prag nije
+  mijenjan jer je izabran prije testa.
