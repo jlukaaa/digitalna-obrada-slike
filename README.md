@@ -63,6 +63,7 @@ digitalna-obrada-slike/
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
 │   ├── klasicno/               ✅ normalizacija, maska tijela, maska kandidata po boji, oblik kandidata, skor mrlje
+│   ├── kosnica/                ✅ izdvajanje pčela iz slike košnice (#100)
 │   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje, Grad-CAM
 │   ├── metrike.py              ✅ preciznost, odziv, F0.5 – iste za sve metode
 │   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)
@@ -70,7 +71,7 @@ digitalna-obrada-slike/
 │   ├── fuzija.py               ✅ tri odgovora: varoa / nema varoe / provjeri ručno
 │   └── predikcija.py           ✅ predvidi(slika, model, meta) → klasa, vjerovatnoća
 ├── app/                        🛠 interfejs
-├── configs/                    ✅ trening.yaml, klasicno.yaml
+├── configs/                    ✅ trening.yaml, klasicno.yaml, kosnica.yaml
 ├── notebooks/                  ✅ eksperimenti (bez izlaza, vidi notebooks/README.md)
 ├── tests/                      ✅ testovi (na umjetnim slikama)
 ├── docs/                       ✅ dokumentacija i izvještaj
@@ -224,6 +225,19 @@ Tabela po slici ide u `putanje.rezultati/60_fuzija/fuzija_<dio>.csv` (van repoa,
 brojevi za varijante B i B + CNN ≥ 0,95 u `results/fuzija_varijante_<dio>.csv`. Analiza i pregled slika
 za ručnu provjeru su u `notebooks/60_fuzija.ipynb` (čita `fuzija_val.csv`, pa prvo treba pokrenuti komandu
 za val); opis u `docs/metoda.md`, sekcije 10 i 11.
+
+### Izdvajanje pčela iz slike košnice
+
+```python
+from varoa.kosnica.izdvajanje import izdvoji_pcele
+
+izrezi = izdvoji_pcele(slika)                    # RGB uint8; postavke iz configs/kosnica.yaml
+dobre = [iz for iz in izrezi if iz.razlog is None]
+```
+
+Svaki izrez ima sliku, masku tijela, okvir i ugao; odbačeni imaju `razlog` (rub, premala, izduzena,
+spojene, mutna). Postupak i rezultat na zajedničkom uzorku: `docs/metoda.md`, sekcija 12;
+`notebooks/100_izdvajanje_pcela.ipynb`.
 
 ## Testovi i provjera koda
 
