@@ -1,0 +1,7 @@
+# Izdvajanje pčela iz slike košnice (#100). Dužine su u px ORIGINALNE slike.
+duzina_pcele: 492          # očekivana dužina tijela (arhiva v0.2, kamera C) – provjeriti na uzorku
+radna_skala: 0.25          # detekcija radi na 4x manjoj slici (brzina)
+prag_nizak: 0.25           # histereza: dokle se pčela širi (cijela silueta; sjene i šare drveta su ~0,1–0,2)
+prag_visok: 0.40           # histereza: mrlja ostaje samo ako ima bar jedan piksel tamniji od ovoga
+udio_debljine_noge: 0.03   # radijus otvaranja (uklanja noge i antene) kao udio dužine pčele
+udio_sigme: 0.02           # Gaussovo zamućenje mape tamnjenja prije praga (sigma kao udio dužine pčele)
