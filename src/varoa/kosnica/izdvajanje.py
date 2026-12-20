@@ -62,16 +62,17 @@ def mapa_tamnjenja(slika: np.ndarray, postavke: dict) -> tuple[np.ndarray, np.nd
 def maska_pcela(slika: np.ndarray, postavke: dict) -> np.ndarray:
     """Binarna maska pčela na RADNOJ (smanjenoj) slici."""
     _, tamnjenje = mapa_tamnjenja(slika, postavke)
-    duzina = postavke["duzina_pcele"] * postavke["radna_skala"]
+    duzina = postavke["duzina_pcele"] * postavke["radna_skala"]          # dužina pčele u px radne slike
     tamnjenje = cv2.GaussianBlur(tamnjenje, (0, 0), sigmaX=postavke["udio_sigme"] * duzina)
     maska = histereza(tamnjenje, postavke["prag_nizak"], postavke["prag_visok"])
+    maska = maska & ~ravne_strukture(maska, round(postavke["udio_linije"] * duzina))
 
-    duzina = postavke["duzina_pcele"] * postavke["radna_skala"]
-    r = max(1, round(postavke["udio_debljine_noge"] * duzina))
+    rz = max(1, round(postavke["udio_zatvaranja"] * duzina))
+    ro = max(1, round(postavke["udio_otvaranja"] * duzina))
     m8 = maska.astype(np.uint8)
-    m8 = cv2.morphologyEx(m8, cv2.MORPH_CLOSE, disk(r))          # 1) spoji pruge iste pčele
+    m8 = cv2.morphologyEx(m8, cv2.MORPH_CLOSE, disk(rz))         # 1) spoji pruge iste pčele
     m8 = popuni_rupe(m8).astype(np.uint8)                        # 2) puna silueta (pruge, krila)
-    m8 = cv2.morphologyEx(m8, cv2.MORPH_OPEN, disk(r))           # 3) ukloni noge i antene
+    m8 = cv2.morphologyEx(m8, cv2.MORPH_OPEN, disk(ro))          # 3) noge i tanki vratovi do letvica
     return m8 > 0
 
 def histereza(tamnjenje: np.ndarray, nizak: float, visok: float) -> np.ndarray:
@@ -161,3 +162,12 @@ def izdvoji_pcele(slika: np.ndarray, postavke: dict | None = None) -> list[Izrez
             pov_rel=o["pov_rel"], razlog=razlog_odbacivanja(o, na_rubu, p),
         ))
     return izrezi
+
+def ravne_strukture(maska: np.ndarray, duzina_linije: int) -> np.ndarray:
+    """Dugačke vertikalne i horizontalne strukture: prorezi uz letvice, rubovi poda, ivice kadra."""
+    m8 = maska.astype(np.uint8)
+    vertikalna = cv2.getStructuringElement(cv2.MORPH_RECT, (1, duzina_linije))
+    horizontalna = cv2.getStructuringElement(cv2.MORPH_RECT, (duzina_linije, 1))
+    v = cv2.morphologyEx(m8, cv2.MORPH_OPEN, vertikalna)
+    h = cv2.morphologyEx(m8, cv2.MORPH_OPEN, horizontalna)
+    return (v | h) > 0
