@@ -16,3 +16,6 @@ putanje:
   dataset: 'C:\Podaci\varoa\dataset'       # train/val/test – pravi python -m varoa.podaci.priprema
   modeli: 'C:\Podaci\varoa\modeli'
   rezultati: 'C:\Podaci\varoa\rezultati'
+
+  # ---- Opciono ----
+  # kosnica: 'C:\Podaci\varoa\kosnica_uzorak'   # slike iz naše košnice + kosnica_uzorak.csv (#99)

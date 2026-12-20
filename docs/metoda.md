@@ -679,3 +679,82 @@ grana slaže s njim, pa ih fuzija ne može popraviti.
   ispod krila ili stopljena s bojom pčele. Klasika reaguje na boju, ali ispod praga 0,93;
   sa nižim pragom te slike bi išle na ručnu provjeru umjesto da budu promašene. Prag nije
   mijenjan jer je izabran prije testa.
+
+## 12. Naše slike iz košnice i BeeAlarmed – mjerenje razlika (#99)
+
+Analiza: `notebooks/99_kosnica_razlike.ipynb`, funkcije u `varoa.kosnica.razlike`, alat
+`python -m varoa.kosnica.klikovi`; brojevi u `results/kosnica_razlike.csv`, `kosnica_balans.csv` i
+`kosnica_ciljni_format.csv`. Slike iz košnice, klikovi i tabele sa imenima su lokalni.
+
+**Pitanje:** modeli (CNN #86, klasična grana #92) su naučeni samo na BeeAlarmed slikama. Koliko se naše
+slike iz košnice razlikuju od njih i na šta treba dovesti izrez pčele da bi bio "kao BeeAlarmed"?
+
+**Podaci:**
+- **naše:** zajednički uzorak (50 slika iz 3 košnice i 4 dana, jutro 07–12 h); izmjerene su sve cijele
+  pčele – 122 pčele sa 45 slika – sa 4 klika (vrh glave, vrh zatka, dvije tačke na najširem dijelu);
+- **BeeAlarmed:** 500 nasumičnih train slika (seed 42), elipsa iz maske tijela (`klasicno.tijelo`);
+  provjera na 20 slika izmjerenih i klikovima.
+
+**Mjere** (za svaku pčelu, iz elipse tijela): dužina i širina tijela, nagib ose od vertikale,
+pozadina (boja i raspon u prstenu oko tijela), svjetlo i balans boje (V, R/G, B/G), boja tijela
+(medijan H, S, V u elipsi smanjenoj na 70 %) i oštrina (varijansa Laplasijana na istoj skali, dužina
+tijela 200 px).
+
+### Rezultati
+
+| mjera (medijan) | BeeAlarmed | naše |
+|---|---|---|
+| dužina tijela (px) | 210 | 511 |
+| širina tijela (px) | 66 | 164 |
+| nagib ose od vertikale | 3° (glava gore na 20/20) | 36° (sve strane) |
+| pozadina (R, G, B) | 133, 214, 180 – zelena, V 220 | 122, 97, 62 – drvo, V 124 |
+| tijelo (H, S, V) | 129, 59, 111 | 17, 108, 64 |
+| oštrina (na istoj skali) | 85 | 28 |
+
+Raspon (10.–90. percentil) i medijani po košnici i danu su u `results/kosnica_razlike.csv`; košnice i
+dani se međusobno razlikuju malo (dužina 499–517 px, svjetlina pozadine 110–129), mnogo manje nego od
+BeeAlarmed.
+
+- **Veličina:** naša pčela je ~2,4 puta veća; za BeeAlarmed format (150 × 300, dužina tijela 70 %
+  visine) izrez se umanjuje ~0,41 puta, a prozor oko pčele u originalu je ~365 × 729 px.
+- **Orijentacija:** BeeAlarmed pčele su uspravne, glava gore; naše su okrenute u svim smjerovima.
+- **Pozadina i svjetlo:** BeeAlarmed pozadina je svijetla zelena, naša tamnije žuto-smeđe drvo.
+- **Oštrina:** naše pčele su ~3 puta mutnije i kad se svedu na istu veličinu (umanjenje inače
+  izoštrava) – mogući uzrok grešaka oba modela na našim slikama.
+- **Provjera automatske elipse** (20 BeeAlarmed slika): dužina se slaže sa klikovima (omjer 1,00),
+  ugao do 2°, a širinu maska precjenjuje 1,6 puta (noge, krila) – ispravljeno faktorom u poređenju.
+
+### Balans boje
+
+Balans je računat na cijeloj slici iz košnice, a boja tijela poređena sa BeeAlarmed (Bhattacharyya
+udaljenost 3D HSV histograma; 0 = iste raspodjele, 1 = bez preklapanja):
+
+| balans | razlika boje tijela | tijelo (H, S, V) |
+|---|---|---|
+| bez | 0,782 | 17, 105, 65 |
+| sivi svijet | 0,789 | 110, 54, 57 |
+| **bijela tačka** | **0,710** | 17, 85, 72 |
+| BeeAlarmed (cilj) | 0 | 132, 58, 108 |
+
+Bijela tačka je najbliža i izgleda najprirodnije; sivi svijet daje drvetu plavo-sivi ton (pretpostavka
+"prosjek slike je siv" ne važi kad je skoro cijela slika žuto drvo). Nijedan balans ne dovodi boju
+blizu BeeAlarmed: ljubičasto-plavi ton BeeAlarmed tijela je osobina njihove kamere, a balans samo
+neutrališe našu.
+
+### Ciljni format izreza (ulaz za #100 i #101)
+
+- umanjiti tako da je dužina tijela **210 px** na slici **150 × 300** (faktor ~0,41 za naše pčele);
+- **zarotirati** pčelu uspravno, glava gore;
+- **pozadina** BeeAlarmed boje (133, 214, 180);
+- boja: **bijela tačka**; razmotriti i normalizaciju kao u klasičnoj grani (prema boji pozadine),
+  jer balans sam ne dovodi boju blizu BeeAlarmed;
+- oštrina se ne može vratiti – ostaje kao rizik za #105.
+
+### Ograničenja
+
+- samo jutarnje slike (07–12 h), 3 košnice i 4 dana;
+- smjer glave naših pčela nije mjeren (glava i zadak nisu uvijek kliknuti istim redom); ostale mjere
+  od toga ne zavise;
+- markirane pčele (obojena tačka na prsima) nisu bilježene pojedinačno; pri pregledu nijedna oznaka
+  nije bila crvena ni roza, pa ne bi trebale zbuniti klasičnu granu;
+- "najbliže BeeAlarmed" nije nužno "tačnije": naše pčele mogu i stvarno biti tamnije.
