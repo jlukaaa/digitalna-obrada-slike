@@ -606,3 +606,76 @@ oblika. Nekoliko od tih mrlja izgleda slično grinji, pa ih vrijedi provjeriti u
   preciznost); niži prag daje veći odziv uz više lažnih uzbuna (tabela iznad).
 - Greške su opisane na val dijelu; na testu su samo prebrojane.
 - Model (#92) je naučen na 101 grinji sa 100 train slika; roze/ljubičast ton pčele je slabo zastupljen.
+
+## 10. Fuzija: CNN i klasična grana (#60)
+
+Analiza: `notebooks/60_fuzija.ipynb`, brojevi u `results/fuzija_*.csv`. Sve na **val** dijelu;
+test se koristi jednom, na kraju, zajedno za CNN i fuziju.
+
+**Ulaz za svaku sliku:** vjerovatnoća varoe iz CNN-a (`p_cnn`, prag 0,7206 iz #86) i skor klasične
+grane (`skor_klasicno`, #92). Tabele se spajaju po imenu slike.
+
+**Zašto ne samo "obje grane moraju reći da":** CNN na val dijelu nema nijednu grešku, pa pravilo
+"uzbuna samo kad se obje slože" na val dijelu može samo izgubiti varoe. Sa pragom klasične grane
+0,98 (#96) izgubilo bi 79 od 185. Vrijednost fuzije nije u boljem broju na ovom skupu, nego u
+sigurnosti na novim slikama (druga kamera, svjetlo) i u tome što klasična grana pokazuje gdje je grinja.
+
+**Odluka sa tri odgovora (varijanta B):**
+- obje grane kažu varoa → **varoa**
+- obje kažu ne → **nema varoe**
+- ne slažu se → **provjeri ručno**
+
+Prag klasične grane u fuziji bira se na val dijelu tako da je ručnih provjera najmanje: **0,93**
+(`prag_slaganja`). Opcija **"siguran CNN"**: ako je `p_cnn ≥ 0,95`, odgovor je "varoa" i kad klasika
+kaže ne (samo u tom smjeru).
+
+| varijanta | varoa tačno | nema tačno | lažne uzbune | promašene | provjeri ručno |
+|---|---|---|---|---|---|
+| B | 148 | 775 | 0 | 0 | 57 (5,8 %) |
+| B + CNN ≥ 0,95 | 181 | 775 | 0 | 0 | 24 (2,4 %) |
+
+Sve automatske odluke na val dijelu su tačne. Ako se "provjeri ručno" računa kao "nema varoe",
+B ima P = 1,000 i R = 0,800, a B + CNN ≥ 0,95 ima P = 1,000 i R = 0,978.
+
+**Pregled 57 slika "provjeri ručno":**
+- **37 sa varoom (CNN da, klasika ne):** grinja je vidljiva; skor klasike je najčešće 0,6–0,92
+  (medijan 0,77), tj. odmah ispod praga. Uzroci: grinja na prsima (tamna, dlakava podloga),
+  grinja ispod krila (rozikasta, mutna), mala ili zamućena grinja.
+- **20 bez varoe (klasika da, CNN ne):** grinje nema, CNN ≤ 0,02. Klasiku zavara rozi/magenta ton
+  trbuha (balans boje) i ljubičast odsjaj krila u pokretu.
+- Oznake u datasetu na ovim slikama izgledaju tačno.
+
+**Ograničenja:**
+- Prag 0,93 i pravilo "siguran CNN" izabrani su na val dijelu, uz pregled tih slika, pa su
+  brojevi iznad optimistični. Pošten broj daje test.
+- Na val dijelu CNN je uvijek u pravu, pa val uvijek "preporučuje" da se sluša CNN. Pravilo
+  "siguran CNN" se zato uključuje u interfejsu tek nakon provjere na slikama iz naše košnice (v0.6):
+  tamo CNN može biti siguran i pogrešan, a baš tada klasična grana treba da kaže "provjeri".
+
+## 11. Konačna evaluacija na test dijelu (#107)
+
+Test dio (979 slika, 182 sa varoom) pokrenut je **jednom**, sa pragovima izabranim na val dijelu
+prije testa: CNN 0,7206 (iz modela), klasika sama 0,98, klasika u fuziji 0,93, "siguran CNN" 0,95.
+Kod je pushan prije pokretanja testa; poslije testa ništa nije mijenjano.
+
+| varijanta | val P / R | test P / R | test lažne uzbune | test provjeri ručno |
+|---|---|---|---|---|
+| samo CNN | 1,000 / 1,000 | 0,994 / 0,984 | 1 | – |
+| samo klasično (#96) | 0,964 / 0,573 | 1,000 / 0,544 | 0 | – |
+| fuzija B | 1,000 / 0,800 | 0,993 / 0,791 | 1 | 51 (5,2%) |
+| fuzija B + CNN ≥ 0,95 | 1,000 / 0,978 | 0,994 / 0,978 | 1 | 17 (1,7%) |
+
+Kod fuzije se "provjeri ručno" računa kao "nema varoe", pa je odziv donja granica.
+Rezultati su u `results/cnn_metrike_test.csv` i `results/fuzija_varijante_test.csv`.
+
+**Test potvrđuje val:** pad je mali kod svih varijanti, pa izbori pragova na val dijelu nisu
+bili slučajni.
+
+**Pregled grešaka (poslije testa, bez izmjena):** CNN griješi na 4 slike, a na sve 4 se klasična
+grana slaže s njim, pa ih fuzija ne može popraviti.
+- Lažna uzbuna (CNN 0,93, klasika 0,95): na zatku je tamnocrvena ovalna mrlja koja izgleda kao
+  grinja – vjerovatno greška u oznaci (vidi Tačnost oznaka u `dataset.md`, ~1% upitnih).
+- 3 promašene varoe (CNN 0,00–0,19, klasika 0,76–0,89): grinja nije jasno vidljiva – mutna,
+  ispod krila ili stopljena s bojom pčele. Klasika reaguje na boju, ali ispod praga 0,93;
+  sa nižim pragom te slike bi išle na ručnu provjeru umjesto da budu promašene. Prag nije
+  mijenjan jer je izabran prije testa.
