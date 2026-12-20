@@ -652,7 +652,7 @@ B ima P = 1,000 i R = 0,800, a B + CNN ≥ 0,95 ima P = 1,000 i R = 0,978.
   "siguran CNN" se zato uključuje u interfejsu tek nakon provjere na slikama iz naše košnice (v0.6):
   tamo CNN može biti siguran i pogrešan, a baš tada klasična grana treba da kaže "provjeri".
 
-  ## 11. Konačna evaluacija na test dijelu (#107)
+## 11. Konačna evaluacija na test dijelu (#107)
 
 Test dio (979 slika, 182 sa varoom) pokrenut je **jednom**, sa pragovima izabranim na val dijelu
 prije testa: CNN 0,7206 (iz modela), klasika sama 0,98, klasika u fuziji 0,93, "siguran CNN" 0,95.

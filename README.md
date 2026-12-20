@@ -222,7 +222,8 @@ konstante u `fuzija.py` (`PRAG_KLASICNO`, `PRAG_SIGURNOG_CNN`); prag CNN-a se č
 
 Tabela po slici ide u `putanje.rezultati/60_fuzija/fuzija_<dio>.csv` (van repoa, ima imena slika), a
 brojevi za varijante B i B + CNN ≥ 0,95 u `results/fuzija_varijante_<dio>.csv`. Analiza i pregled slika
-za ručnu provjeru su u `notebooks/60_fuzija.ipynb`; opis u `docs/metoda.md`, sekcije 10 i 11.
+za ručnu provjeru su u `notebooks/60_fuzija.ipynb` (čita `fuzija_val.csv`, pa prvo treba pokrenuti komandu
+za val); opis u `docs/metoda.md`, sekcije 10 i 11.
 
 ## Testovi i provjera koda
 

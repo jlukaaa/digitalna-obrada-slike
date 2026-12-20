@@ -170,5 +170,6 @@ def main(argv: list[str] | None = None) -> None:
           f"prag CNN {meta['prag']:.4f}, prag klasike {PRAG_KLASICNO}")
     print(rez.to_string(index=False))
 
+
 if __name__ == "__main__":
     main()
