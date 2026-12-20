@@ -63,7 +63,7 @@ digitalna-obrada-slike/
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
 │   ├── klasicno/               ✅ normalizacija, maska tijela, maska kandidata po boji, oblik kandidata, skor mrlje
-│   ├── kosnica/                ✅ izdvajanje pčela iz slike košnice (#100)
+│   ├── kosnica/                ✅ slike iz košnice: mjerenje razlika (#99), izdvajanje pčela (#100)
 │   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje, Grad-CAM
 │   ├── metrike.py              ✅ preciznost, odziv, F0.5 – iste za sve metode
 │   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)
@@ -226,6 +226,18 @@ brojevi za varijante B i B + CNN ≥ 0,95 u `results/fuzija_varijante_<dio>.csv`
 za ručnu provjeru su u `notebooks/60_fuzija.ipynb` (čita `fuzija_val.csv`, pa prvo treba pokrenuti komandu
 za val); opis u `docs/metoda.md`, sekcije 10 i 11.
 
+### Slike iz košnice (#99)
+
+```bash
+python -m varoa.kosnica.klikovi                  # mjerenje pčela sa slika iz košnice (4 klika po pčeli)
+python -m varoa.kosnica.klikovi --beealarmed     # 20 BeeAlarmed slika, provjera automatskih mjera
+python -m varoa.kosnica.klikovi --pregled        # slike sa ucrtanim izmjerenim pčelama
+```
+
+Folder sa slikama uzorka i `kosnica_uzorak.csv` se upisuje u `config_lokalno.yaml` kao `putanje.kosnica`.
+Klikovi i tabele sa imenima idu u `putanje.rezultati/99_kosnica/` (van repoa); poređenje sa BeeAlarmed i
+ciljni format izreza su u `notebooks/99_kosnica_razlike.ipynb` i `docs/metoda.md`, sekcija 12.
+
 ### Izdvajanje pčela iz slike košnice
 
 ```python
@@ -236,7 +248,7 @@ dobre = [iz for iz in izrezi if iz.razlog is None]
 ```
 
 Svaki izrez ima sliku, masku tijela, okvir i ugao; odbačeni imaju `razlog` (rub, premala, izduzena,
-spojene, mutna). Postupak i rezultat na zajedničkom uzorku: `docs/metoda.md`, sekcija 12;
+spojene, mutna). Postupak i rezultat na zajedničkom uzorku: `docs/metoda.md`, sekcija 13;
 `notebooks/100_izdvajanje_pcela.ipynb`.
 
 ## Testovi i provjera koda
