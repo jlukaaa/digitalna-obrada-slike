@@ -59,13 +59,14 @@ def mapa_tamnjenja(slika: np.ndarray, postavke: dict) -> tuple[np.ndarray, np.nd
     return mala, (poz - siva) / np.maximum(poz, 1)
 
 
-def maska_pcela(slika: np.ndarray, postavke: dict) -> np.ndarray:
-    """Binarna maska pčela na RADNOJ (smanjenoj) slici."""
+def maske(slika: np.ndarray, postavke: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Maska pčela i maska uklonjenih ravnih struktura (obje na RADNOJ slici)."""
     _, tamnjenje = mapa_tamnjenja(slika, postavke)
     duzina = postavke["duzina_pcele"] * postavke["radna_skala"]          # dužina pčele u px radne slike
     tamnjenje = cv2.GaussianBlur(tamnjenje, (0, 0), sigmaX=postavke["udio_sigme"] * duzina)
     maska = histereza(tamnjenje, postavke["prag_nizak"], postavke["prag_visok"])
-    maska = maska & ~ravne_strukture(maska, round(postavke["udio_linije"] * duzina))
+    strukture = ravne_strukture(maska, round(postavke["udio_linije"] * duzina))
+    maska = maska & ~strukture
 
     rz = max(1, round(postavke["udio_zatvaranja"] * duzina))
     ro = max(1, round(postavke["udio_otvaranja"] * duzina))
@@ -73,7 +74,12 @@ def maska_pcela(slika: np.ndarray, postavke: dict) -> np.ndarray:
     m8 = cv2.morphologyEx(m8, cv2.MORPH_CLOSE, disk(rz))         # 1) spoji pruge iste pčele
     m8 = popuni_rupe(m8).astype(np.uint8)                        # 2) puna silueta (pruge, krila)
     m8 = cv2.morphologyEx(m8, cv2.MORPH_OPEN, disk(ro))          # 3) noge i tanki vratovi do letvica
-    return m8 > 0
+    return m8 > 0, strukture
+
+
+def maska_pcela(slika: np.ndarray, postavke: dict) -> np.ndarray:
+    """Samo maska pčela (RADNA slika)."""
+    return maske(slika, postavke)[0]
 
 def histereza(tamnjenje: np.ndarray, nizak: float, visok: float) -> np.ndarray:
     """Maska iznad niskog praga, ali samo povezane mrlje koje negdje prelaze visok prag."""
@@ -114,13 +120,14 @@ class Izrez:
     solidnost: float
     pov_rel: float                       # površina / očekivana površina pčele
     ostrina: float                       # varijansa Laplasijana unutar tijela (pčela skalirana na 200 px)
+    uz_strukturu: float                  # udio prstena oko mrlje na uklonjenoj strukturi (odsječena pčela)
     razlog: str | None = None            # None = dobra; inače "rub", "premala", "izduzena", "spojene"
 
 
 def razlog_odbacivanja(o: dict, na_rubu: bool, p: dict) -> str | None:
     """o: osobine u px ORIGINALNE slike (duzina, sirina, solidnost, pov_rel). Redoslijed je bitan."""
     D = p["duzina_pcele"]
-    if na_rubu:
+    if na_rubu or o["uz_strukturu"] > p["max_uz_strukturu"]:
         return "rub"
     if o["pov_rel"] < p["min_povrsina"]:
         return "premala"
@@ -139,7 +146,8 @@ def izdvoji_pcele(slika: np.ndarray, postavke: dict | None = None) -> list[Izrez
     p = postavke or ucitaj_postavke()
     s, D = p["radna_skala"], p["duzina_pcele"]
     pov_pcele = np.pi / 4 * D * p["udio_sirine"] * D
-    m = maska_pcela(slika, p)
+    m, strukture = maske(slika, p)
+    r_prsten = round(p["udio_zatvaranja"] * D * s) + 2               # malo šire od zatvaranja
     n, oznake, stat, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
     H, W = slika.shape[:2]
 
@@ -156,18 +164,18 @@ def izdvoji_pcele(slika: np.ndarray, postavke: dict | None = None) -> list[Izrez
         mx, my = round(0.1 * w), round(0.1 * h)                     # margina 10 % (radna slika)
         x0, y0 = max(0, round((x - mx) / s)), max(0, round((y - my) / s))
         x1, y1 = min(W, round((x + w + mx) / s)), min(H, round((y + h + my) / s))
-        maska_rad = (oznake[max(0, y - my):y + h + my, max(0, x - mx):x + w + mx] == k).astype(np.uint8)
+        prozor = (slice(max(0, y - my), y + h + my), slice(max(0, x - mx), x + w + mx))
+        maska_rad = (oznake[prozor] == k).astype(np.uint8)
+        o["uz_strukturu"] = udio_uz_strukturu(maska_rad > 0, strukture[prozor], r_prsten)
         maska = cv2.resize(maska_rad, (x1 - x0, y1 - y0), interpolation=cv2.INTER_NEAREST) > 0
         o["ostrina"] = ostrina_tijela(slika[y0:y1, x0:x1], maska, o["duzina"])
 
         izrezi.append(Izrez(
             slika=slika[y0:y1, x0:x1].copy(), maska=maska, okvir=(x0, y0, x1 - x0, y1 - y0),
             ugao=o["ugao"], duzina=o["duzina"], sirina=o["sirina"], solidnost=o["solidnost"],
-            pov_rel=o["pov_rel"],
-            ostrina=o["ostrina"],
+            pov_rel=o["pov_rel"], ostrina=o["ostrina"], uz_strukturu=o["uz_strukturu"],
             razlog=razlog_odbacivanja(o, na_rubu, p),
         ))
-
     return izrezi
 
 def ravne_strukture(maska: np.ndarray, duzina_linije: int) -> np.ndarray:
@@ -188,3 +196,8 @@ def ostrina_tijela(slika: np.ndarray, maska: np.ndarray, duzina_px: float, ciljn
     m = cv2.erode(m, disk(3)) > 0                     # bez ivice tijela
     lap = cv2.Laplacian(siva, cv2.CV_32F)
     return float(lap[m].var()) if m.any() else 0.0
+
+def udio_uz_strukturu(mrlja: np.ndarray, strukture: np.ndarray, r: int) -> float:
+    """Koliki dio prstena širine r oko mrlje leži na uklonjenoj ravnoj strukturi (0–1)."""
+    prsten = (cv2.dilate(mrlja.astype(np.uint8), disk(r)) > 0) & ~mrlja
+    return float((prsten & strukture).sum() / max(prsten.sum(), 1))
