@@ -86,3 +86,34 @@ def test_ponovni_pregled_oznaci_ponovljene(tmp_path):
     assert ponovo2[0]["prvobitna_procjena"] == "nesigurno"
     with pytest.raises(ValueError):
         za_ponovni_pregled(fajl, u, [99])
+
+
+def test_nazad_u_ponovnom_pregledu_ne_brise_druge_odgovore(tmp_path, monkeypatch):
+    # "b" u ponovnom pregledu briše samo odgovor upravo pregledane slike, ne zadnji redni broj u fajlu
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    from varoa.podaci import provjera_oznaka as po
+
+    podjela = []
+    for k in ("varoa", "bez_varoe"):
+        (tmp_path / "test" / k).mkdir(parents=True)
+        for i in range(3):
+            ime = f"{k[0]}{i}.png"
+            Image.fromarray(np.full((40, 20, 3), 120, np.uint8)).save(tmp_path / "test" / k / ime)
+            podjela.append({"ime": ime, "klasa": k, "dio": "test"})
+    fajl = tmp_path / "p.csv"
+    u = uzorak(podjela, po_klasi=3)
+    for s in u:
+        upisi(fajl, s, "nesigurno")
+    tipke = iter([ord("v"), 13, ord("b"), ord("n"), 13, ord("d"), 13])   # 2: v, nazad, 2: n, 3: d
+    monkeypatch.setattr(cv2, "imshow", lambda *a, **k: None)
+    monkeypatch.setattr(cv2, "waitKey", lambda *a: next(tipke))
+    monkeypatch.setattr(cv2, "destroyAllWindows", lambda: None)
+    po.pregledaj(za_ponovni_pregled(fajl, u, [2, 3]), tmp_path, fajl)
+    r = {int(x["redni"]): x for x in ucitaj(fajl)}
+    assert len(r) == 6                                       # ništa nije izgubljeno
+    assert r[2]["procjena"] == "bez_varoe" and r[2]["ponovljeno"] == "da"
+    assert r[3]["procjena"] == "nesigurno" and r[3]["ponovljeno"] == "da"
+    assert r[6]["procjena"] == "nesigurno" and r[6]["ponovljeno"] == ""

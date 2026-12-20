@@ -13,8 +13,8 @@ obje klase su izmiješane (``seed = 42``), pa se iz redoslijeda ne vidi klasa. T
 - ``v`` = varoa jasno vidljiva, ``n`` = nema varoe, ``d`` = djelimično vidljiva / nesigurno;
 - zatim napomena: ``p`` polen, ``s`` sjena, ``z`` zamućeno, ``k`` ispod krila, ``r`` rub slike,
   ``o`` ostalo, ``Enter`` ili razmak = bez napomene (``Esc`` = ponovo ista slika);
-- ``b`` = nazad (briše zadnji odgovor i ponovo prikaže tu sliku), ``q`` = kraj rada (nastavlja se
-  gdje je stalo).
+- ``b`` = nazad (briše odgovor za prethodnu sliku iz ovog pokretanja i ponovo je prikaže),
+  ``q`` = kraj rada (nastavlja se gdje je stalo).
 
 Odgovori se odmah upisuju u ``<putanje.rezultati>/59_provjera_oznaka/pregled.csv`` (van repoa, jer
 sadrži imena slika). ``--ponovo`` briše odgovore za navedene redne brojeve i pokaže te
@@ -126,6 +126,11 @@ def za_ponovni_pregled(fajl: Path, slike: list[dict], redni: list[int]) -> list[
     return rezultat
 
 
+def obrisi(fajl: Path, slika: dict) -> None:
+    """Obriši odgovor za jednu sliku (ako postoji)."""
+    snimi(fajl, [r for r in ucitaj(fajl) if not (r["skup"] == slika["skup"] and r["ime"] == slika["ime"])])
+
+
 def ponisti_zadnju(fajl: Path, skup: str | None = None) -> str | None:
     """Obriši odgovor sa najvećim rednim brojem (u ``skup``, ako je zadan); vrati ime slike ili None."""
     redovi = ucitaj(fajl)
@@ -200,8 +205,8 @@ def pregledaj(slike: list[dict], dataset: Path, fajl: Path, uvecanje: int = 3) -
 
     postavke = ucitaj_postavke()["normalizacija"]
     naslov = "Provjera oznaka (#59) - lijevo original, desno normalizovano"
-    skup = slike[0]["skup"] if slike else None
     ukupno = len(slike)
+    istorija = []                                   # slike odgovorene u ovom pokretanju, za "b" = nazad
     red = preostale(slike, fajl)
     while red:
         s = red[0]
@@ -215,8 +220,11 @@ def pregledaj(slike: list[dict], dataset: Path, fajl: Path, uvecanje: int = 3) -
         if tipka == "q":
             break
         if tipka == "b":
-            ime = ponisti_zadnju(fajl, skup)
-            print("  nazad" if ime else "  nema prethodne slike")
+            if istorija:
+                obrisi(fajl, istorija.pop())
+                print("  nazad")
+            else:
+                print("  nema prethodne slike u ovom pokretanju")
             red = preostale(slike, fajl)
             continue
         if tipka not in PROCJENE:
@@ -228,6 +236,7 @@ def pregledaj(slike: list[dict], dataset: Path, fajl: Path, uvecanje: int = 3) -
         if t2 == 27:
             continue
         upisi(fajl, s, PROCJENE[tipka], NAPOMENE.get(chr(t2).lower(), ""))
+        istorija.append(s)
         red = preostale(slike, fajl)
     cv2.destroyAllWindows()
     gotovo = ukupno - len(preostale(slike, fajl))
