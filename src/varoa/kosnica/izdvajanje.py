@@ -113,6 +113,7 @@ class Izrez:
     sirina: float
     solidnost: float
     pov_rel: float                       # površina / očekivana površina pčele
+    ostrina: float                       # varijansa Laplasijana unutar tijela (pčela skalirana na 200 px)
     razlog: str | None = None            # None = dobra; inače "rub", "premala", "izduzena", "spojene"
 
 
@@ -128,6 +129,8 @@ def razlog_odbacivanja(o: dict, na_rubu: bool, p: dict) -> str | None:
     if (o["pov_rel"] > p["max_povrsina"] or o["duzina"] > p["max_duzina"] * D
             or o["sirina"] > p["max_sirina"] * D or o["solidnost"] < p["min_solidnost"]):
         return "spojene"
+    if o["ostrina"] < p["min_ostrina"]:
+        return "mutna"
     return None
 
 
@@ -155,12 +158,16 @@ def izdvoji_pcele(slika: np.ndarray, postavke: dict | None = None) -> list[Izrez
         x1, y1 = min(W, round((x + w + mx) / s)), min(H, round((y + h + my) / s))
         maska_rad = (oznake[max(0, y - my):y + h + my, max(0, x - mx):x + w + mx] == k).astype(np.uint8)
         maska = cv2.resize(maska_rad, (x1 - x0, y1 - y0), interpolation=cv2.INTER_NEAREST) > 0
+        o["ostrina"] = ostrina_tijela(slika[y0:y1, x0:x1], maska, o["duzina"])
 
         izrezi.append(Izrez(
             slika=slika[y0:y1, x0:x1].copy(), maska=maska, okvir=(x0, y0, x1 - x0, y1 - y0),
             ugao=o["ugao"], duzina=o["duzina"], sirina=o["sirina"], solidnost=o["solidnost"],
-            pov_rel=o["pov_rel"], razlog=razlog_odbacivanja(o, na_rubu, p),
+            pov_rel=o["pov_rel"],
+            ostrina=o["ostrina"],
+            razlog=razlog_odbacivanja(o, na_rubu, p),
         ))
+
     return izrezi
 
 def ravne_strukture(maska: np.ndarray, duzina_linije: int) -> np.ndarray:
@@ -171,3 +178,13 @@ def ravne_strukture(maska: np.ndarray, duzina_linije: int) -> np.ndarray:
     v = cv2.morphologyEx(m8, cv2.MORPH_OPEN, vertikalna)
     h = cv2.morphologyEx(m8, cv2.MORPH_OPEN, horizontalna)
     return (v | h) > 0
+
+def ostrina_tijela(slika: np.ndarray, maska: np.ndarray, duzina_px: float, ciljna_duzina: int = 200) -> float:
+    """Varijansa Laplasijana unutar tijela, na izrezu skaliranom tako da je pčela duga ciljna_duzina px."""
+    k = ciljna_duzina / max(duzina_px, 1)
+    siva = cv2.cvtColor(slika, cv2.COLOR_RGB2GRAY)
+    siva = cv2.resize(siva, None, fx=k, fy=k, interpolation=cv2.INTER_AREA).astype(np.float32)
+    m = cv2.resize(maska.astype(np.uint8), (siva.shape[1], siva.shape[0]), interpolation=cv2.INTER_NEAREST)
+    m = cv2.erode(m, disk(3)) > 0                     # bez ivice tijela
+    lap = cv2.Laplacian(siva, cv2.CV_32F)
+    return float(lap[m].var()) if m.any() else 0.0
