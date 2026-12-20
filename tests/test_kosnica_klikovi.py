@@ -64,3 +64,23 @@ def test_izmjeri_pcelu_klikovima(monkeypatch):
     tacke, markirana, boja = k.izmjeri_pcelu(np.zeros((50, 20, 3), np.uint8), "x", uvecanje=2.0)
     assert tacke == [(10, 5), (10, 45), (2.5, 25), (17.5, 25)]
     assert markirana and boja == "bijela"
+
+
+def test_izmjeri_pcelu_trazi_veci_dio(monkeypatch):
+    dogadjaji = iter([("klik", 5, 5), ("tipka", ord("v"))])
+    stanje = {}
+    monkeypatch.setattr(cv2, "namedWindow", lambda *a: None)
+    monkeypatch.setattr(cv2, "setMouseCallback", lambda naslov, cb: stanje.update(cb=cb))
+    monkeypatch.setattr(cv2, "imshow", lambda *a: None)
+    monkeypatch.setattr(cv2, "destroyWindow", lambda *a: None)
+    pomak = k._traka(10, ["", ""]).shape[0]
+
+    def cekaj(*_):
+        vrsta, *v = next(dogadjaji)
+        if vrsta == "klik":
+            stanje["cb"](cv2.EVENT_LBUTTONDOWN, v[0], v[1] + pomak, 0, None)
+            return 255
+        return v[0]
+
+    monkeypatch.setattr(cv2, "waitKey", cekaj)
+    assert k.izmjeri_pcelu(np.zeros((50, 20, 3), np.uint8), "x", moze_vece=True) == k.VECE

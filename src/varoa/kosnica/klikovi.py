@@ -11,14 +11,15 @@ sa slikama uzorka i ``kosnica_uzorak.csv``)::
 - klik na pčelu → otvori se uvećan dio slike oko nje;
 - ``n`` = sve cijele pčele na ovoj slici su izmjerene → sljedeća slika (i kad na slici nema cijelih pčela);
 - ``b`` = obriši zadnju pčelu na ovoj slici, ``q`` = kraj rada (nastavlja se gdje je stalo);
-- ``--sirina 1100`` ako prozor ne stane na ekran, ``--izrez 900`` ako pčela ne stane u uvećan dio.
+- ``--sirina 1100`` ako prozor ne stane na ekran.
 
-**Uvećan dio (i BeeAlarmed slika):** 4 klika redom: **vrh glave**, **vrh zatka**, pa dvije tačke na
+**Uvećan dio (i BeeAlarmed slika):** dio slike oko klika (1000 × 1000 originalnih px, prikazan da stane
+na ekran; ``v`` = još veći dio ako je pčela odsječena). 4 klika redom: **vrh glave**, **vrh zatka**, pa dvije tačke na
 **najširem dijelu** tijela (lijevo i desno). Zatim:
 
 - ``Enter`` = sačuvaj; ``m`` = markirana pčela (obojena tačka), pa boja oznake: ``c`` crvena/roza,
   ``b`` bijela, ``p`` plava, ``z`` zelena, ``y`` žuta, ``o`` ostalo;
-- ``r`` = ponovo klikovi, ``Esc`` = odustani od ove pčele.
+- ``v`` = veći dio slike (ako je pčela odsječena), ``r`` = ponovo klikovi, ``Esc`` = odustani od ove pčele.
 
 Mjeri se samo **cijela** pčela (ne uz rub slike i ne spojena sa drugom tako da joj se ne vide glava i
 zadak). Klikovi se odmah upisuju u ``<putanje.rezultati>/99_kosnica/klikovi.csv`` (van repoa).
@@ -40,7 +41,9 @@ BOJE_OZNAKE = {"c": "crvena/roza", "b": "bijela", "p": "plava", "z": "zelena", "
 KOSNICA, BEEALARMED = "kosnica", "beealarmed"
 BROJ_BEEALARMED = 20
 SIRINA_PREGLEDA = 1500          # px: cijela slika košnice se prikazuje umanjeno na ovu širinu
-POLA_IZREZA = 320               # px: uvećan dio je 640 × 640 originalnih piksela oko klika
+POLA_IZREZA = 500               # px: uvećan dio je 1000 × 1000 originalnih piksela oko klika
+EKRAN_IZREZA = 800              # px: uvećan dio se prikazuje najviše ovoliko velik (umanjen ako treba)
+VECE = "vece"                   # odgovor izmjeri_pcelu kad se traži veći dio slike
 
 
 # ---------- fajlovi ----------
@@ -160,8 +163,9 @@ def _traka(sirina: int, linije: list[str]):
     return t
 
 
-def izmjeri_pcelu(slika_rgb, naslov: str, uvecanje: float = 1.0):
-    """4 klika na ``slika_rgb`` (prikazana uvećano); vrati (tačke u pikselima slike, markirana, boja) ili None."""
+def izmjeri_pcelu(slika_rgb, naslov: str, uvecanje: float = 1.0, moze_vece: bool = False):
+    """4 klika na ``slika_rgb`` (prikazana puta ``uvecanje``); vrati (tačke u pikselima slike, markirana, boja),
+    None (odustala) ili ``VECE`` (tipka v, ako je ``moze_vece``)."""
     import cv2
     import numpy as np
 
@@ -184,7 +188,8 @@ def izmjeri_pcelu(slika_rgb, naslov: str, uvecanje: float = 1.0):
                         0, 360, (0, 200, 0), 2)
             uputa = ["Enter = sacuvaj    m = markirana pcela (pa boja oznake)", "r = ponovo    Esc = odustani"]
         else:
-            uputa = [f"klik {n + 1}/4: {NAZIVI_TACAKA[n]}", "r = ponovo    Esc = odustani"]
+            uputa = [f"klik {n + 1}/4: {NAZIVI_TACAKA[n]}",
+                     "r = ponovo    Esc = odustani" + ("    v = veci dio slike" if moze_vece else "")]
         cv2.imshow(naslov, cv2.cvtColor(np.vstack([_traka(p.shape[1], uputa), p]), cv2.COLOR_RGB2BGR))
         tipka = cv2.waitKey(30) & 0xFF
         if tipka == 27:
@@ -193,6 +198,9 @@ def izmjeri_pcelu(slika_rgb, naslov: str, uvecanje: float = 1.0):
         if tipka == ord("r"):
             mis.klikovi.clear()
             continue
+        if tipka == ord("v") and moze_vece:
+            cv2.destroyWindow(naslov)
+            return VECE
         if n >= 4 and tipka in (13, 10, ord("m")):
             boja, markirana = "", tipka == ord("m")
             if markirana:
@@ -255,9 +263,15 @@ def mjeri_kosnicu(folder_slika: Path, uzorak: list[dict], izlaz: Path, sirina_pr
                 x, y = mis.klikovi.pop()
                 mis.klikovi.clear()
                 cx, cy = int(x / faktor), int(y / faktor)
-                x0, y0 = max(cx - pola_izreza, 0), max(cy - pola_izreza, 0)
-                dio = rgb[y0:cy + pola_izreza, x0:cx + pola_izreza]
-                rezultat = izmjeri_pcelu(dio, "Pcela - 4 klika", uvecanje=1.0)
+                pola = pola_izreza
+                while True:
+                    x0, y0 = max(cx - pola, 0), max(cy - pola, 0)
+                    dio = rgb[y0:cy + pola, x0:cx + pola]
+                    uvecanje = min(1.5, EKRAN_IZREZA / max(dio.shape[:2]))
+                    rezultat = izmjeri_pcelu(dio, "Pcela - 4 klika", uvecanje=uvecanje, moze_vece=True)
+                    if rezultat != VECE:
+                        break
+                    pola = int(pola * 1.5)
                 if rezultat:
                     tacke, markirana, boja = rezultat
                     dodaj_pcelu(izlaz, KOSNICA, ime, [(tx + x0, ty + y0) for tx, ty in tacke], markirana, boja)
@@ -292,7 +306,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--sirina", type=int, default=SIRINA_PREGLEDA,
                         help="širina prikaza cijele slike iz košnice (px); manje ako prozor ne stane na ekran")
     parser.add_argument("--izrez", type=int, default=2 * POLA_IZREZA,
-                        help="veličina uvećanog dijela oko pčele (originalni px); veće ako pčela ne stane")
+                        help="početna veličina uvećanog dijela oko pčele (originalni px); tipka v ga povećava")
     args = parser.parse_args(argv)
 
     from varoa.konfiguracija import ucitaj_konfiguraciju
