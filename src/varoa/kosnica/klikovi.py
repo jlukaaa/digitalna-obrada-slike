@@ -5,6 +5,9 @@ sa slikama uzorka i ``kosnica_uzorak.csv``)::
 
     python -m varoa.kosnica.klikovi                 # sve cijele pčele na slikama iz košnice
     python -m varoa.kosnica.klikovi --beealarmed    # 20 BeeAlarmed train slika (provjera automatskih mjera)
+    python -m varoa.kosnica.klikovi --slika 17      # ponovo otvori sliku broj 17 (kolona br; i kad je završena)
+    python -m varoa.kosnica.klikovi --pregled       # snimi sve slike sa ucrtanim pčelama (za pregled)
+    python -m varoa.kosnica.klikovi --markiraj 17 2 bijela   # pčela 2 na slici 17 je markirana (bijela oznaka)
 
 **Slika iz košnice:** prozor prikazuje cijelu sliku umanjeno; izmjerene pčele su zelene elipse.
 
@@ -51,8 +54,8 @@ VECE = "vece"                   # odgovor izmjeri_pcelu kad se traži veći dio 
 def _citaj(fajl: Path) -> list[dict]:
     if not Path(fajl).is_file():
         return []
-    with open(fajl, newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
+    with open(fajl, newline="", encoding="utf-8-sig") as f:      # -sig: i fajlovi sa BOM-om (npr. iz Excela)
+        return [{k.strip(): v for k, v in r.items()} for r in csv.DictReader(f)]
 
 
 def _pisi(fajl: Path, kolone: list[str], redovi: list[dict]) -> None:
@@ -92,6 +95,70 @@ def obrisi_zadnju_pcelu(folder: Path, izvor: str, slika: str) -> bool:
 
 def gotove_slike(folder: Path) -> set[tuple[str, str]]:
     return {(r["izvor"], r["slika"]) for r in _citaj(Path(folder) / FAJL_GOTOVIH)}
+
+
+def vrati_sliku(folder: Path, izvor: str, slika: str) -> None:
+    """Skini oznaku "gotova" sa slike, da se ponovo otvori (izmjerene pčele ostaju)."""
+    redovi = [r for r in _citaj(Path(folder) / FAJL_GOTOVIH) if (r["izvor"], r["slika"]) != (izvor, slika)]
+    _pisi(Path(folder) / FAJL_GOTOVIH, ["izvor", "slika"], redovi)
+
+
+def nadji_u_uzorku(uzorak: list[dict], broj_ili_ime: str) -> dict:
+    """Red uzorka po broju (kolona br) ili imenu slike."""
+    trazeno = str(broj_ili_ime).strip()
+    for r in uzorak:
+        if str(r.get("br", "")).strip() == trazeno or trazeno in (r["ime"], Path(r["ime"]).stem):
+            return r
+    raise SystemExit(f"Slika '{broj_ili_ime}' nije u uzorku (kolona br ili ime).")
+
+
+def markiraj(folder: Path, izvor: str, slika: str, pcela: int, boja: str) -> None:
+    """Naknadno označi izmjerenu pčelu kao markiranu (boja oznake iz ``BOJE_OZNAKE`` ili "" = nije markirana)."""
+    if boja and boja not in BOJE_OZNAKE.values():
+        raise SystemExit(f"Boja oznake mora biti jedna od: {', '.join(BOJE_OZNAKE.values())} (ili prazno).")
+    redovi = ucitaj_klikove(folder)
+    nadjene = [r for r in redovi if (r["izvor"], r["slika"], int(r["pcela"])) == (izvor, slika, int(pcela))]
+    if not nadjene:
+        raise SystemExit(f"Nema pčele {pcela} na slici {slika}.")
+    nadjene[0]["markirana"], nadjene[0]["boja_oznake"] = ("da" if boja else ""), boja
+    _pisi(Path(folder) / FAJL_KLIKOVA, KOLONE, redovi)
+
+
+def snimi_pregled(folder_slika: Path, uzorak: list[dict], izlaz: Path, sirina: int = 1600) -> Path:
+    """Svaka slika iz košnice sa ucrtanim izmjerenim pčelama (elipsa, glava, broj pčele) → ``izlaz/pregled/``."""
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    from varoa.kosnica.razlike import elipsa_iz_klikova
+
+    folder = Path(izlaz) / "pregled"
+    folder.mkdir(parents=True, exist_ok=True)
+    klikovi = [r for r in ucitaj_klikove(izlaz) if r["izvor"] == KOSNICA]
+    gotove = gotove_slike(izlaz)
+    for red in uzorak:
+        with Image.open(Path(folder_slika) / red["ime"]) as f:
+            rgb = np.asarray(f.convert("RGB"))
+        faktor = sirina / rgb.shape[1]
+        p = np.ascontiguousarray(cv2.resize(rgb, None, fx=faktor, fy=faktor, interpolation=cv2.INTER_AREA))
+        pcele = [r for r in klikovi if r["slika"] == red["ime"]]
+        for r in pcele:
+            t = tacke_reda(r)
+            e = elipsa_iz_klikova(*t)
+            boja = (255, 0, 255) if r["markirana"] == "da" else (0, 220, 0)
+            cv2.ellipse(p, (int(e["cx"] * faktor), int(e["cy"] * faktor)),
+                        (max(1, int(e["sirina"] * faktor / 2)), max(1, int(e["duzina"] * faktor / 2))), e["ugao"],
+                        0, 360, boja, 2)
+            cv2.circle(p, (int(t[0][0] * faktor), int(t[0][1] * faktor)), 5, (255, 0, 0), -1)      # glava
+            oznaka = r["pcela"] + (f" ({r['boja_oznake']})" if r["markirana"] == "da" else "")
+            cv2.putText(p, oznaka, (int(e["cx"] * faktor) + 8, int(e["cy"] * faktor)), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.8, (255, 255, 0), 2, cv2.LINE_AA)
+        status = "zavrsena" if (KOSNICA, red["ime"]) in gotove else "NIJE zavrsena"
+        naslov = (f"slika br. {red.get('br', '?')} | izmjereno {len(pcele)} "
+                  f"(priblizno {red.get('priblizno_pcela', '?')}) | {status} | napomena: {red.get('napomena', '')}")
+        p = np.vstack([_traka(p.shape[1], [naslov, "zeleno = pcela, ljubicasto = markirana, plava tacka = glava"]), p])
+        Image.fromarray(p).save(folder / f"{str(red.get('br', '')).zfill(2)}_{Path(red['ime']).stem}.jpg", quality=90)
+    return folder
 
 
 def oznaci_gotovu(folder: Path, izvor: str, slika: str) -> None:
@@ -245,7 +312,8 @@ def mjeri_kosnicu(folder_slika: Path, uzorak: list[dict], izlaz: Path, sirina_pr
                 cv2.ellipse(p, (int(e["cx"] * faktor), int(e["cy"] * faktor)),
                             (max(1, int(e["sirina"] * faktor / 2)), max(1, int(e["duzina"] * faktor / 2))), e["ugao"],
                             0, 360, (0, 220, 0), 2)
-            uputa = [f"{ime}  ({red.get('priblizno_pcela', '?')} pcela priblizno; izmjereno {len(pcele)})",
+            uputa = [f"slika br. {red.get('br', '?')}  ({red.get('priblizno_pcela', '?')} pcela priblizno; "
+                     f"izmjereno {len(pcele)})",
                      "klik na pcelu = uvecaj    n = sve cijele pcele izmjerene    b = obrisi zadnju    q = kraj"]
             cv2.imshow(naslov, cv2.cvtColor(np.vstack([_traka(p.shape[1], uputa), p]), cv2.COLOR_RGB2BGR))
             tipka = cv2.waitKey(30) & 0xFF
@@ -303,6 +371,12 @@ def mjeri_beealarmed(dataset: Path, slike: list[dict], izlaz: Path, uvecanje: fl
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Ručno mjerenje pčela klikovima (#99).")
     parser.add_argument("--beealarmed", action="store_true", help=f"{BROJ_BEEALARMED} BeeAlarmed train slika")
+    parser.add_argument("--slika", metavar="BROJ",
+                        help="ponovo otvori samo ovu sliku iz košnice (broj iz kolone br), i kad je već završena")
+    parser.add_argument("--pregled", action="store_true",
+                        help="snimi sve slike sa ucrtanim pčelama u 99_kosnica/pregled")
+    parser.add_argument("--markiraj", nargs=3, metavar=("SLIKA", "PCELA", "BOJA"),
+                        help="naknadno označi pčelu kao markiranu: broj slike, broj pčele, boja oznake")
     parser.add_argument("--sirina", type=int, default=SIRINA_PREGLEDA,
                         help="širina prikaza cijele slike iz košnice (px); manje ako prozor ne stane na ekran")
     parser.add_argument("--izrez", type=int, default=2 * POLA_IZREZA,
@@ -320,7 +394,21 @@ def main(argv: list[str] | None = None) -> None:
         mjeri_beealarmed(putanje["dataset"], slike_beealarmed(podjela), izlaz)
     else:
         folder = putanja_kosnice(putanje)
-        mjeri_kosnicu(folder, ucitaj_uzorak(folder), izlaz, args.sirina, args.izrez // 2)
+        uzorak = ucitaj_uzorak(folder)
+        if args.pregled:
+            print(f"Slike za pregled → {snimi_pregled(folder, uzorak, izlaz)}")
+            return
+        if args.markiraj:
+            slika, pcela, boja = args.markiraj
+            red = nadji_u_uzorku(uzorak, slika)
+            markiraj(izlaz, KOSNICA, red["ime"], int(pcela), boja)
+            print(f"Slika br. {red.get('br')}, pčela {pcela}: markirana, oznaka {boja}.")
+            return
+        if args.slika:
+            red = nadji_u_uzorku(uzorak, args.slika)
+            vrati_sliku(izlaz, KOSNICA, red["ime"])
+            uzorak = [red]
+        mjeri_kosnicu(folder, uzorak, izlaz, args.sirina, args.izrez // 2)
 
 
 if __name__ == "__main__":

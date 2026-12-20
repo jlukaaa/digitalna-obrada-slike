@@ -84,3 +84,49 @@ def test_izmjeri_pcelu_trazi_veci_dio(monkeypatch):
 
     monkeypatch.setattr(cv2, "waitKey", cekaj)
     assert k.izmjeri_pcelu(np.zeros((50, 20, 3), np.uint8), "x", moze_vece=True) == k.VECE
+
+
+def test_vrati_sliku_i_nadji_u_uzorku(tmp_path):
+    k.oznaci_gotovu(tmp_path, k.KOSNICA, "a.jpg")
+    k.oznaci_gotovu(tmp_path, k.KOSNICA, "b.jpg")
+    k.vrati_sliku(tmp_path, k.KOSNICA, "a.jpg")
+    assert k.gotove_slike(tmp_path) == {(k.KOSNICA, "b.jpg")}
+    uzorak = [{"br": "1", "ime": "a.jpg"}, {"br": "17", "ime": "b.jpg"}]
+    assert k.nadji_u_uzorku(uzorak, "17")["ime"] == "b.jpg"
+    assert k.nadji_u_uzorku(uzorak, "a.jpg")["br"] == "1"
+    with pytest.raises(SystemExit):
+        k.nadji_u_uzorku(uzorak, "99")
+
+
+def test_uzorak_sa_bom_i_ime_bez_ekstenzije(tmp_path):
+    (tmp_path / k.FAJL_UZORKA).write_bytes("\ufeffbr,ime,priblizno_pcela\n16,16_slika_C.jpg,3\n".encode("utf-8"))
+    uzorak = k.ucitaj_uzorak(tmp_path)
+    assert uzorak[0]["br"] == "16"
+    assert k.nadji_u_uzorku(uzorak, "16")["ime"] == "16_slika_C.jpg"
+    assert k.nadji_u_uzorku(uzorak, "16_slika_C")["br"] == "16"
+
+
+def test_markiraj_naknadno(tmp_path):
+    t = [(10, 10), (10, 90), (0, 50), (30, 50)]
+    k.dodaj_pcelu(tmp_path, k.KOSNICA, "a.jpg", t)
+    k.dodaj_pcelu(tmp_path, k.KOSNICA, "a.jpg", t)
+    k.markiraj(tmp_path, k.KOSNICA, "a.jpg", 2, "bijela")
+    r = k.ucitaj_klikove(tmp_path)
+    assert (r[0]["markirana"], r[1]["markirana"], r[1]["boja_oznake"]) == ("", "da", "bijela")
+    k.markiraj(tmp_path, k.KOSNICA, "a.jpg", 2, "")
+    assert k.ucitaj_klikove(tmp_path)[1]["markirana"] == ""
+    with pytest.raises(SystemExit):
+        k.markiraj(tmp_path, k.KOSNICA, "a.jpg", 3, "bijela")
+    with pytest.raises(SystemExit):
+        k.markiraj(tmp_path, k.KOSNICA, "a.jpg", 1, "ljubicasta")
+
+
+def test_snimi_pregled(tmp_path):
+    from PIL import Image
+
+    (tmp_path / "slike").mkdir()
+    Image.fromarray(np.full((300, 400, 3), 150, np.uint8)).save(tmp_path / "slike" / "a.jpg")
+    k.dodaj_pcelu(tmp_path, k.KOSNICA, "a.jpg", [(100, 50), (100, 250), (60, 150), (140, 150)], True, "bijela")
+    folder = k.snimi_pregled(tmp_path / "slike", [{"br": "3", "ime": "a.jpg", "priblizno_pcela": "1"}], tmp_path,
+                             sirina=200)
+    assert (folder / "03_a.jpg").is_file()
