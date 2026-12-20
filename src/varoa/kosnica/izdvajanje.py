@@ -125,7 +125,10 @@ class Izrez:
 
 
 def razlog_odbacivanja(o: dict, na_rubu: bool, p: dict) -> str | None:
-    """o: osobine u px ORIGINALNE slike (duzina, sirina, solidnost, pov_rel). Redoslijed je bitan."""
+    """o: osobine u px ORIGINALNE slike (duzina, sirina, solidnost, pov_rel, ostrina, uz_strukturu).
+
+    Redoslijed je bitan: prvi razlog koji se poklopi se zapiše.
+    """
     D = p["duzina_pcele"]
     if na_rubu or o["uz_strukturu"] > p["max_uz_strukturu"]:
         return "rub"
@@ -134,7 +137,8 @@ def razlog_odbacivanja(o: dict, na_rubu: bool, p: dict) -> str | None:
     if o["sirina"] / o["duzina"] < p["min_odnos"]:
         return "izduzena"
     if (o["pov_rel"] > p["max_povrsina"] or o["duzina"] > p["max_duzina"] * D
-            or o["sirina"] > p["max_sirina"] * D or o["solidnost"] < p["min_solidnost"]):
+            or o["sirina"] > p["max_sirina"] * D or o["solidnost"] < p["min_solidnost"]
+            or o["sirina"] / o["duzina"] > p["max_odnos"]):
         return "spojene"
     if o["ostrina"] < p["min_ostrina"]:
         return "mutna"

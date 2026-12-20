@@ -21,3 +21,4 @@ max_sirina: 1.0            # bilo 0.9 – krila (12: 443 px); grupa 08/8 ima 571
 min_solidnost: 0.6         # bilo 0.7 – raširene noge (12: 0,66); parove hvataju dužina i površina
 min_ostrina: 31            # varijansa Laplasijana u tijelu (pčela na 200 px); ispod → "mutna" (uzorak: <31 = 21 loš / 6 dobrih izreza)
 max_uz_strukturu: 0.12     # udio prstena oko mrlje na uklonjenoj strukturi; iznad → "rub" (odsječena pčela; uzorak: 7 loših / 1 dobra)
+max_odnos: 0.8             # širina/dužina iznad → "spojene" (ukrštene pčele su okrugle; pojedinačne na uzorku 0,42–0,72)
