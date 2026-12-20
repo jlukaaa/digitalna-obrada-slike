@@ -789,8 +789,8 @@ jednu sliku i proširen koracima 3–4 i 7–8. Detekcija radi na 4× smanjenoj 
    `izduzena` (širina/dužina < 0,3) → `spojene` (površina > 2,3, dužina > 1,5 D, širina > 1,0 D,
    solidnost < 0,6 ili širina/dužina > 0,8) → `mutna` (oštrina < 31). Ostalo je dobra pčela.
 
-Izrez nosi sliku (okvir + 10 % margine), masku tijela, okvir u originalnoj slici i ugao velike ose
-(stepeni od x-ose, u smjeru kazaljke) – ulaz za prevođenje u BeeAlarmed format (#101).
+Izrez nosi sliku (okvir + 10 % margine), masku tijela, okvir u originalnoj slici i ugao ose tijela prema
+vertikali (0–180°, 0 = uspravno; isti zapis kao u #99) – ulaz za prevođenje u BeeAlarmed format (#101).
 
 ### Uzorak i rezultat
 
@@ -818,8 +818,12 @@ pravilo koje je falilo (širina/dužina > 0,8).
 - Pragovi (oštrina 31, udio uz strukturu 0,12, granice oblika) izabrani su **na istom uzorku** na kojem
   su prijavljeni rezultati – nema posebnog test dijela, pa su brojevi optimistični. Provjera na novim
   slikama je #105.
-- Sistem uzima ~36 % pčela kao dobre: namjerno strogo (bolje manje pčela nego pogrešne). Najviše se gubi
-  na spojenim pčelama, na pčelama uz ulaz (rub) i u mekšem folderu (Košnica 1, 31.08.).
+- "Mutno" je relativno prema našim slikama: u #99 je medijan oštrine naših pčela 28, a BeeAlarmed 85
+  (ista mjera, pčela na 200 px). Prag 31 izbacuje izrazito mutne među našima; i "dobre" su u prosjeku
+  mekše od BeeAlarmed, što ostaje rizik za #105.
+- Kao dobre se izdvaja 46 od 113 ručno izbrojanih pčela (41 %), od toga 41 stvarno cijela pojedinačna
+  (36 %): namjerno strogo (bolje manje pčela nego pogrešne). Najviše se gubi na spojenim pčelama,
+  na pčelama uz ulaz (rub) i u mekšem folderu (Košnica 1, 31.08.).
 - Svijetle pčele (Košnica 6) mogu imati usku masku (prag uhvati samo tamne pruge) → "izduzena".
 - Sve slike su jutarnje (07–12 h); markirane pčele su u uzorku, folder sa markiranim nije.
 - Uklanjanje ravnih struktura pretpostavlja kameru poravnatu sa košnicom (vertikalne i horizontalne letvice).

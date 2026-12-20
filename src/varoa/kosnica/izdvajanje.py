@@ -114,7 +114,7 @@ class Izrez:
     slika: np.ndarray                    # RGB isječak iz ORIGINALNE slike (okvir + 10 % margine)
     maska: np.ndarray                    # maska mrlje na isječku (bool)
     okvir: tuple[int, int, int, int]     # x, y, širina, visina isječka u originalnoj slici
-    ugao: float                          # velika osa od x-ose, stepeni, u smjeru kazaljke (y prema dolje)
+    ugao: float                          # osa tijela prema vertikali, 0–180° (0 = uspravno), kao u #99 i cv2.ellipse
     duzina: float                        # px originalne slike
     sirina: float
     solidnost: float
@@ -176,7 +176,7 @@ def izdvoji_pcele(slika: np.ndarray, postavke: dict | None = None) -> list[Izrez
 
         izrezi.append(Izrez(
             slika=slika[y0:y1, x0:x1].copy(), maska=maska, okvir=(x0, y0, x1 - x0, y1 - y0),
-            ugao=o["ugao"], duzina=o["duzina"], sirina=o["sirina"], solidnost=o["solidnost"],
+            ugao=(o["ugao"] - 90) % 180, duzina=o["duzina"], sirina=o["sirina"], solidnost=o["solidnost"],
             pov_rel=o["pov_rel"], ostrina=o["ostrina"], uz_strukturu=o["uz_strukturu"],
             razlog=razlog_odbacivanja(o, na_rubu, p),
         ))

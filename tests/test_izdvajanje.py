@@ -55,7 +55,7 @@ def test_jedna_pcela(post):
     assert len(izrezi) == 1
     iz = izrezi[0]
     assert iz.duzina == pytest.approx(D, rel=0.1)
-    assert ((iz.ugao - 30 + 90) % 180) - 90 == pytest.approx(0, abs=5)
+    assert ((iz.ugao - 120 + 90) % 180) - 90 == pytest.approx(0, abs=5)    # 30° od x-ose = 120° od vertikale
     assert iz.maska.shape == iz.slika.shape[:2]
 
 
