@@ -758,3 +758,72 @@ neutrališe našu.
 - markirane pčele (obojena tačka na prsima) nisu bilježene pojedinačno; pri pregledu nijedna oznaka
   nije bila crvena ni roza, pa ne bi trebale zbuniti klasičnu granu;
 - "najbliže BeeAlarmed" nije nužno "tačnije": naše pčele mogu i stvarno biti tamnije.
+
+## 13. Izdvajanje pčela iz slike košnice (#100)
+
+Prvi korak interfejsa: iz slike ulaza u košnicu (4608 × 2592, drvena podloga, više pčela) pronaći
+pojedinačne pčele i izrezati ih. Kod: `varoa.kosnica.izdvajanje.izdvoji_pcele(slika) -> list[Izrez]`,
+parametri u `configs/kosnica.yaml`. Osnova je arhivski kod iz v0.2 (`arhiva-klasicna-obrada`), sveden na
+jednu sliku i proširen koracima 3–4 i 7–8. Detekcija radi na 4× smanjenoj slici.
+
+### Postupak
+
+1. **Pozadina** – morfološko zatvaranje diskom širim od pčele (0,35 × dužina): tamne pčele nestanu,
+   ostaje drvo sa sjenama i sunčevim mrljama.
+2. **Relativno tamnjenje** `(pozadina − slika) / pozadina` – otporno na sjenu (u sjeni su i drvo i pčela
+   tamniji). Pčele imaju 0,4–0,8, sjene i šare drveta 0,1–0,2.
+3. **Gaussovo zamućenje mape** (σ = 0,02 × dužina) – svijetle pruge se izmiješaju sa tamnim (pčela postaje
+   puna), noge i antene padnu ispod praga.
+4. **Prag sa histerezom** (0,25 / 0,40) – mrlja se širi do niskog praga, ali ostaje samo ako negdje
+   prelazi visok (šum drveta i blage sjene ispadaju).
+5. **Uklanjanje ravnih struktura** – otvaranje vertikalnom i horizontalnom linijom dužine 1,5 × dužina
+   pčele: prorezi uz letvice, traka ulaza i rubovi poda se izdvoje i oduzmu, pa se pčele koje ih dodiruju
+   odvoje od njih.
+6. **Morfologija** – zatvaranje (spaja pruge) → popunjavanje rupa → otvaranje (noge). Redoslijed je
+   bitan: otvaranje prije zatvaranja raspada pčelu na komade, a jače otvaranje (0,08) sječe pčelu na struku.
+7. **Osobine mrlje** iz momenata (dužina i širina ekvivalentne elipse, ugao ose), solidnost, površina,
+   **oštrina** (varijansa Laplasijana unutar tijela, na izrezu skaliranom na 200 px) i **udio prstena oko
+   mrlje na uklonjenoj strukturi** (odsječena pčela).
+8. **Razlog odbacivanja**, prvi koji se poklopi:
+   `rub` (dodiruje rub slike ili udio uz strukturu > 0,12) → `premala` (< 0,5 očekivane površine) →
+   `izduzena` (širina/dužina < 0,3) → `spojene` (površina > 2,3, dužina > 1,5 D, širina > 1,0 D,
+   solidnost < 0,6 ili širina/dužina > 0,8) → `mutna` (oštrina < 31). Ostalo je dobra pčela.
+
+Izrez nosi sliku (okvir + 10 % margine), masku tijela, okvir u originalnoj slici i ugao ose tijela prema
+vertikali (0–180°, 0 = uspravno; isti zapis kao u #99) – ulaz za prevođenje u BeeAlarmed format (#101).
+
+### Uzorak i rezultat
+
+Zajednički uzorak: 50 slika iz 3 košnice / 4 dana (po ~6 iz svakog foldera, ravnomjerno po vremenu,
+bez prvih i zadnjih 5 % snimka), ručno izbrojano 113 cijelih pčela (`results/kosnica_izdvajanje_uzorak.csv`):
+
+| košnica, dan | slika | ručno | dobre | spojene | mutna |
+|---|---|---|---|---|---|
+| Košnica 1, 01.08. | 13 | 53 | 23 | 6 | 6 |
+| Košnica 1, 31.08. | 14 | 23 | 9 | 2 | 11 |
+| Košnica 6, 28.07. | 10 | 16 | 7 | 0 | 1 |
+| Košnica 7, 07.08. | 13 | 21 | 7 | 1 | 6 |
+| **ukupno** | **50** | **113** | **46** | **9** | **24** |
+
+Ručni pregled 46 dobrih izreza: **33 cijele, oštre, pojedinačne pčele**, 8 cijelih pojedinačnih ali
+mekših, 5 problematičnih (odraz u staklu, komad letvice u masci, djelimično u traci ulaza, 2 × maska samo
+na dijelu pčele). **Nijedan izrez nema dvije pčele.** Na praznim slikama nema nijedne dobre mrlje.
+
+Testovi (`tests/test_izdvajanje.py`, umjetne slike): jedna pčela (dužina i ugao), prazna slika,
+sjena, ukrštene pčele, pčela na rubu, prorez uz letvicu, mutna pčela. Test ukrštenih pčela je otkrio
+pravilo koje je falilo (širina/dužina > 0,8).
+
+### Ograničenja
+
+- Pragovi (oštrina 31, udio uz strukturu 0,12, granice oblika) izabrani su **na istom uzorku** na kojem
+  su prijavljeni rezultati – nema posebnog test dijela, pa su brojevi optimistični. Provjera na novim
+  slikama je #105.
+- "Mutno" je relativno prema našim slikama: u #99 je medijan oštrine naših pčela 28, a BeeAlarmed 85
+  (ista mjera, pčela na 200 px). Prag 31 izbacuje izrazito mutne među našima; i "dobre" su u prosjeku
+  mekše od BeeAlarmed, što ostaje rizik za #105.
+- Kao dobre se izdvaja 46 od 113 ručno izbrojanih pčela (41 %), od toga 41 stvarno cijela pojedinačna
+  (36 %): namjerno strogo (bolje manje pčela nego pogrešne). Najviše se gubi na spojenim pčelama,
+  na pčelama uz ulaz (rub) i u mekšem folderu (Košnica 1, 31.08.).
+- Svijetle pčele (Košnica 6) mogu imati usku masku (prag uhvati samo tamne pruge) → "izduzena".
+- Sve slike su jutarnje (07–12 h); markirane pčele su u uzorku, folder sa markiranim nije.
+- Uklanjanje ravnih struktura pretpostavlja kameru poravnatu sa košnicom (vertikalne i horizontalne letvice).

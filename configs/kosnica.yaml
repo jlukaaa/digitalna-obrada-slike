@@ -1,0 +1,24 @@
+# Izdvajanje pčela iz slike košnice (#100). Dužine su u px ORIGINALNE slike.
+duzina_pcele: 492          # očekivana dužina tijela (arhiva v0.2; na uzorku 409–648, sredina ~500)
+radna_skala: 0.25          # detekcija radi na 4x manjoj slici (brzina)
+
+# maska pčela
+udio_sigme: 0.02           # Gaussovo zamućenje mape tamnjenja prije praga (sigma kao udio dužine pčele)
+prag_nizak: 0.25           # histereza: dokle se pčela širi (cijela silueta; sjene i šare drveta su ~0,1–0,2)
+prag_visok: 0.40           # histereza: mrlja ostaje samo ako ima bar jedan piksel tamniji od ovoga
+udio_linije: 1.5           # ravne strukture duže od 1,5 × dužina pčele (prorezi, letvice, rubovi) se uklanjaju
+udio_zatvaranja: 0.03      # zatvaranje: spaja pruge iste pčele (radijus kao udio dužine pčele)
+udio_otvaranja: 0.03       # otvaranje: noge i antene (0.08 sječe pčele na struku – 35, 44)
+
+# filteri mrlja – granice iz slika 05 i 08, provjeriti na cijelom uzorku
+min_px_radna: 50           # sitniji otpaci (px RADNE slike) se ne vraćaju uopšte
+udio_sirine: 0.5           # očekivana pčela sa krilima: elipsa D × 0,5·D (za pov_rel)
+min_povrsina: 0.5          # pov_rel ispod → "premala" (dio pčele, otpad)
+min_odnos: 0.3             # širina/dužina ispod → "izduzena" (letvice, prorezi)
+max_duzina: 1.5            # × D; duže → "spojene"
+max_povrsina: 2.3          # bilo 1.8 – jedna pčela sa raširenim krilima ima do ~2,1 (12); grupa 08/8 ima 2,65
+max_sirina: 1.0            # bilo 0.9 – krila (12: 443 px); grupa 08/8 ima 571 px
+min_solidnost: 0.6         # bilo 0.7 – raširene noge (12: 0,66); parove hvataju dužina i površina
+min_ostrina: 31            # varijansa Laplasijana u tijelu (pčela na 200 px); ispod → "mutna" (uzorak: <31 = 21 loš / 6 dobrih izreza)
+max_uz_strukturu: 0.12     # udio prstena oko mrlje na uklonjenoj strukturi; iznad → "rub" (odsječena pčela; uzorak: 7 loših / 1 dobra)
+max_odnos: 0.8             # širina/dužina iznad → "spojene" (ukrštene pčele su okrugle; pojedinačne na uzorku 0,42–0,72)
