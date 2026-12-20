@@ -21,6 +21,9 @@ import yaml
 
 from varoa.konfiguracija import KORIJEN_REPOA
 
+import cv2
+import numpy as np
+
 PODRAZUMIJEVANI_PRAG = 0.5
 FAJL_FUZIJE = KORIJEN_REPOA / "configs" / "fuzija.yaml"
 
@@ -83,6 +86,40 @@ def ucitaj_modele(putanje: dict | None = None, uredjaj: str | None = None) -> Mo
         raise ValueError("CNN model nema prag – prvo pokreni: python -m varoa.evaluacija --model <.pt>")
     klasicno = ucitaj_model(Path(putanje["modeli"]) / fuzija["model_klasicno"])
     return Modeli(cnn, meta, klasicno, ucitaj_postavke(), fuzija)
+
+@dataclass
+class Analiza:
+    """Rezultat za jednu pčelu (slika u BeeAlarmed formatu)."""
+    p_cnn: float               # vjerovatnoća varoe iz CNN-a
+    skor_klasicno: float       # skor varoe iz klasične grane (najveći skor mrlje)
+    odluka: str                # "varoa" / "nema varoe" / "provjeri ručno" (fuzija.odluka)
+    udio_tijela: float         # udio slike koji zauzima tijelo pčele (maska klasične grane)
+    pogodna: bool              # udio_tijela ≥ min_udio_tijela (configs/klasicno.yaml)
+    kandidati: list[dict]      # mrlje klasične grane: {"skor", "okvir": (x, y, w, h)}, najjači prvi
+
+
+def analiziraj_pcelu(slika: np.ndarray, modeli: Modeli) -> Analiza:
+    """CNN + klasična grana + odluka fuzije za jednu sliku pčele (RGB uint8, BeeAlarmed format)."""
+    import pandas as pd
+
+    from varoa.fuzija import odluka
+    from varoa.klasicno.skor_mrlje import koraci_skora
+
+    p_cnn = predvidi(Image.fromarray(slika), modeli.cnn, modeli.meta).vjerovatnoca
+    k = koraci_skora(slika, modeli.postavke_klasicno, modeli.klasicno)
+
+    f = modeli.fuzija
+    tabela = pd.DataFrame({"p_cnn": [p_cnn], "skor_klasicno": [k["skor"]]})
+    o = odluka(tabela, modeli.meta["prag"], f["prag_klasicno"], f["prag_sigurnog_cnn"]).iloc[0]
+
+    udio = float((k["tijelo"] > 0).mean())
+    kandidati = sorted(
+        ({"skor": m["skor"], "okvir": tuple(int(v) for v in cv2.boundingRect(m["pikseli"].astype(np.uint8)))}
+         for m in k["mrlje"]),
+        key=lambda c: c["skor"], reverse=True,
+    )
+    minimum = modeli.postavke_klasicno["kvalitet"]["min_udio_tijela"]
+    return Analiza(p_cnn, k["skor"], o, udio, pogodna=udio >= minimum, kandidati=kandidati)
 
 
 def main(argv: list[str] | None = None) -> None:
