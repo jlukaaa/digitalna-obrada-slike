@@ -1,0 +1,5 @@
+oznaka,pregledano,slaze_se,ne_slaze_se,nesigurno,udio_neslaganja,interval_od,interval_do,pregled
+varoa,100,99,1,0,0.01,0.0018,0.0545,naslijepo
+bez_varoe,100,95,0,5,0.0,0.0,0.037,naslijepo
+varoa,100,100,0,0,0.0,0.0,0.037,konacno
+bez_varoe,100,100,0,0,0.0,0.0,0.037,konacno
