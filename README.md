@@ -30,6 +30,18 @@ preciznost za klasu varoa bude bar 95%, uz što veći recall. Za sve tri varijan
 oblik, samo CNN, fuzija) prijavljuju se precision, recall i F0.5. Detalji su u
 [`docs/metoda.md`](docs/metoda.md).
 
+**Rezultati na test dijelu** (pokrenut jednom, pragovi izabrani na val dijelu, #107):
+
+| Varijanta | Preciznost | Odziv | Lažne uzbune | Provjeri ručno |
+|---|---|---|---|---|
+| samo klasično (boja i oblik) | 1,000 | 0,544 | 0 | – |
+| samo CNN | 0,994 | 0,984 | 1 | – |
+| fuzija B | 0,993 | 0,791 | 1 | 51 od 979 |
+| fuzija B + CNN ≥ 0,95 | 0,994 | 0,978 | 1 | 17 od 979 |
+
+Kod fuzije se "provjeri ručno" računa kao "nema varoe". Jedina lažna uzbuna je najvjerovatnije
+greška u oznaci (vidi `docs/metoda.md`, sekcija 11).
+
 **Interfejs** (kasnije) iz bilo koje slike izdvoji pčelu i pošalje je kroz isti postupak.
 Sve ide preko `varoa.predikcija`, pa interfejs ne zavisi od detalja treninga.
 
@@ -200,12 +212,17 @@ a metrike na val i test dijelu u `results/klasicno_metrike.csv` (`notebooks/66_k
 ### Fuzija
 
 ```bash
-python -m varoa.fuzija --model <putanja do .pt>      # CNN vjerovatnoće po slici za val dio
+python -m varoa.fuzija --model <putanja do .pt>               # val dio
+python -m varoa.fuzija --model <putanja do .pt> --dio test    # test dio – SAMO JEDNOM
 ```
 
-Tabela ide u `putanje.rezultati/60_fuzija/cnn_val.csv` (van repoa, ima imena slika). Spajanje sa skorom
-klasične grane, izbor praga i odluka sa tri odgovora (varoa / nema varoe / provjeri ručno) su u
-`notebooks/60_fuzija.ipynb`; opis i rezultati u `docs/metoda.md`, sekcija 10.
+Spaja CNN vjerovatnoću i skor klasične grane po slici i daje tri odgovora: varoa (obje grane kažu da),
+nema varoe (obje kažu ne) i provjeri ručno (ne slažu se). Pragovi su izabrani na val dijelu i stoje kao
+konstante u `fuzija.py` (`PRAG_KLASICNO`, `PRAG_SIGURNOG_CNN`); prag CNN-a se čita iz modela.
+
+Tabela po slici ide u `putanje.rezultati/60_fuzija/fuzija_<dio>.csv` (van repoa, ima imena slika), a
+brojevi za varijante B i B + CNN ≥ 0,95 u `results/fuzija_varijante_<dio>.csv`. Analiza i pregled slika
+za ručnu provjeru su u `notebooks/60_fuzija.ipynb`; opis u `docs/metoda.md`, sekcije 10 i 11.
 
 ## Testovi i provjera koda
 
@@ -229,8 +246,8 @@ Napredak se prati na [Projects tabli](https://github.com/users/jlukaaa/projects)
 | `v0.2` | Izdvajanje pčela sa slika iz košnice | ✅ |
 | `v0.3` | Predobrada dataseta | ✅ |
 | `v0.4` | Kandidati po boji i obliku | ✅ |
-| `v0.5` | CNN i fuzija | u toku |
-| `v0.6` | Interfejs | |
+| `v0.5` | CNN i fuzija | ✅ |
+| `v0.6` | Interfejs | u toku |
 | `v1.0` | Izvještaj i predaja | |
 
 Opis svake faze (zadatak, rezultat, kada je gotova) je u opisu milestonea na GitHubu.
