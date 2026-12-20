@@ -225,6 +225,18 @@ brojevi za varijante B i B + CNN ≥ 0,95 u `results/fuzija_varijante_<dio>.csv`
 za ručnu provjeru su u `notebooks/60_fuzija.ipynb` (čita `fuzija_val.csv`, pa prvo treba pokrenuti komandu
 za val); opis u `docs/metoda.md`, sekcije 10 i 11.
 
+### Slike iz košnice (#99)
+
+```bash
+python -m varoa.kosnica.klikovi                  # mjerenje pčela sa slika iz košnice (4 klika po pčeli)
+python -m varoa.kosnica.klikovi --beealarmed     # 20 BeeAlarmed slika, provjera automatskih mjera
+python -m varoa.kosnica.klikovi --pregled        # slike sa ucrtanim izmjerenim pčelama
+```
+
+Folder sa slikama uzorka i `kosnica_uzorak.csv` se upisuje u `config_lokalno.yaml` kao `putanje.kosnica`.
+Klikovi i tabele sa imenima idu u `putanje.rezultati/99_kosnica/` (van repoa); poređenje sa BeeAlarmed i
+ciljni format izreza su u `notebooks/99_kosnica_razlike.ipynb` i `docs/metoda.md`, sekcija 12.
+
 ## Testovi i provjera koda
 
 Isto što radi CI na svakom Pull Requestu:
