@@ -161,6 +161,31 @@ Val i test slike koje imaju skoro istu sliku u train dijelu:
 **Ograničenje:** ispod 0,93 curenje ostaje (manje nego prije), pa podjela nije potpuno čista.
 Idealno bi bilo dijeliti po pčeli, za šta nemamo podatke.
 
+## Tačnost oznaka (#59)
+
+Ručna provjera oznaka iz `data.json` na nasumičnom uzorku **test** slika: 100 `varoa` i 100
+`bez_varoe` (seed 42), izmiješano i pregledano **naslijepo** – alat (`python -m
+varoa.podaci.provjera_oznaka`) prikazuje sliku bez oznake, a procjena je "varoa jasno vidljiva",
+"nema varoe" ili "nesigurno" (djelimično vidljiva), uz napomenu (polen, sjena, zamućeno, ispod krila,
+rub slike). Neslaganje = procjena je suprotna klasa; "nesigurno" se broji posebno. Rezultat i
+notebook: `results/provjera_oznaka.csv` (redni broj umjesto imena slike), `provjera_oznaka_rezime.csv`,
+`notebooks/59_provjera_oznaka.ipynb`; tabela sa imenima slika je lokalna.
+
+| oznaka | pregledano | ne slaže se | 95 % interval (Wilson) | nesigurno |
+|---|---|---|---|---|
+| varoa | 100 | 0 | 0,0–3,7 % | 0 |
+| bez_varoe | 100 | 0 | 0,0–3,7 % | 0 |
+
+- **Oznake su vrlo tačne:** nijedno neslaganje na 200 slika. Udio pogrešnih oznaka je sa 95 %
+  sigurnosti ispod ~3,7 % po klasi, pa oznake ne ograničavaju model značajno (manji udio se na 100
+  slika po klasi ne može izmjeriti).
+- 6 slika je ponovo pregledano zbog pogrešno pritisnute tipke u prvom pregledu; i sa prvim procjenama
+  neslaganje je 1 % kod slika `varoa` (interval 0,2–5,5 %) i 0 % kod slika `bez_varoe`, uz 5 nesigurnih.
+  Odgovor za jednu sliku je izgubljen greškom alata i dat ponovo.
+- Polen je najčešća napomena kod slika bez varoe, ali nije uzrok pogrešnih oznaka.
+- Sve 4 lažne uzbune klasične grane na val dijelu (#66, van uzorka) su zaista bez varoe: greška je
+  bila metode, ne oznake.
+
 ## Poznati problemi
 
 - **Neuravnotežene klase**, otprilike 1 : 4 (varoa : bez varoe). Rješava se u treningu
@@ -183,3 +208,5 @@ Idealno bi bilo dijeliti po pčeli, za šta nemamo podatke.
 - [x] Koja je rezolucija slika i je li ista za sve? Rezolucija je 150 × 300 px i ista je za sve (#48).
 - [x] Ima li skoro istih slika (ista pčela iz uzastopnih kadrova)? Da, mnogo; oko 6 % test slika
   (približna donja granica) ima skoro istu sliku u train dijelu (#49). Riješeno grupisanjem prije podjele (#76).
+- [x] Koliko su tačne oznake iz `data.json`? Na 200 nasumičnih test slika nijedno neslaganje; udio
+  pogrešnih oznaka je ispod ~3,7 % po klasi (#59).
