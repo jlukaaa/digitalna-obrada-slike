@@ -69,9 +69,9 @@ digitalna-obrada-slike/
 │   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)
 │   ├── evaluacija.py           ✅ izbor praga na val dijelu, metrike na val i test
 │   ├── fuzija.py               ✅ tri odgovora: varoa / nema varoe / provjeri ručno
-│   └── predikcija.py           ✅ predvidi(slika, model, meta) → klasa, vjerovatnoća
+│   └── predikcija.py           ✅ predvidi (CNN); analiziraj_pcelu → odluka fuzije za jednu pčelu (#102)
 ├── app/                        🛠 interfejs
-├── configs/                    ✅ trening.yaml, klasicno.yaml, kosnica.yaml
+├── configs/                    ✅ trening.yaml, klasicno.yaml, kosnica.yaml, fuzija.yaml
 ├── notebooks/                  ✅ eksperimenti (bez izlaza, vidi notebooks/README.md)
 ├── tests/                      ✅ testovi (na umjetnim slikama)
 ├── docs/                       ✅ dokumentacija i izvještaj
@@ -250,6 +250,23 @@ dobre = [iz for iz in izrezi if iz.razlog is None]
 Svaki izrez ima sliku, masku tijela, okvir i ugao; odbačeni imaju `razlog` (rub, premala, izduzena,
 spojene, mutna). Postupak i rezultat na zajedničkom uzorku: `docs/metoda.md`, sekcija 13;
 `notebooks/100_izdvajanje_pcela.ipynb`.
+
+### Analiza jedne pčele (#102)
+
+```python
+import numpy as np
+from PIL import Image
+
+from varoa.predikcija import analiziraj_pcelu, ucitaj_modele
+
+modeli = ucitaj_modele()                                    # jednom: CNN, klasična grana, configs/fuzija.yaml
+slika = np.asarray(Image.open("pcela.png").convert("RGB"))  # 150 × 300, BeeAlarmed format
+a = analiziraj_pcelu(slika, modeli)
+print(a.odluka, a.p_cnn, a.skor_klasicno, a.pogodna)
+```
+
+Imena modela su u `configs/fuzija.yaml` (sami modeli su u `putanje.modeli`). Na val slikama daje iste
+odluke kao `python -m varoa.fuzija` (`notebooks/102_analiza_pcele.ipynb`); opis u `docs/metoda.md`, sekcija 14.
 
 ## Testovi i provjera koda
 

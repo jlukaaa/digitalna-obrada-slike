@@ -827,3 +827,29 @@ pravilo koje je falilo (širina/dužina > 0,8).
 - Svijetle pčele (Košnica 6) mogu imati usku masku (prag uhvati samo tamne pruge) → "izduzena".
 - Sve slike su jutarnje (07–12 h); markirane pčele su u uzorku, folder sa markiranim nije.
 - Uklanjanje ravnih struktura pretpostavlja kameru poravnatu sa košnicom (vertikalne i horizontalne letvice).
+
+## 14. Analiza jedne pčele za interfejs (#102)
+
+Za svaku pčelu u BeeAlarmed formatu (150 × 300, izlaz #101) interfejs zove jednu funkciju, bez znanja o
+treningu: `varoa.predikcija.analiziraj_pcelu(slika, modeli) -> Analiza`. Modeli se učitavaju jednom
+(`ucitaj_modele`): CNN (`.pt` sa pragom iz evaluacije), model klasične grane (`klasicno_model.json`),
+`configs/klasicno.yaml` i `configs/fuzija.yaml` (imena modela u `putanje.modeli`, prag klasične grane 0,93,
+"siguran CNN" isključen).
+
+`Analiza` sadrži: p_cnn, skor klasične grane, **odluku** (varoa / nema varoe / provjeri ručno), udio
+tijela, `pogodna` (udio tijela ≥ 20 %) i kandidate klasične grane (skor i okvir svake mrlje, za prikaz
+u #104). Odluka se računa istom funkcijom kao na val i test dijelu (`fuzija.odluka`), pa pravilo
+postoji samo na jednom mjestu.
+
+**Provjera** (`notebooks/102_analiza_pcele.ipynb`): na svih 980 val slika, jedna po jedna, ista odluka
+kao `python -m varoa.fuzija --dio val` za **sve** slike (148 varoa / 775 nema / 57 provjeri ručno).
+Skor klasične grane je identičan; p_cnn se razlikuje do 6·10⁻⁴, jer GPU (TF32) računa grupu od 64 slike
+i jednu sliku malo drugačije – nijedna odluka se zbog toga nije promijenila.
+
+Testovi (`tests/test_analiza_pcele.py`, netrenirani CNN i mali model klasične grane na umjetnim
+slikama): sve četiri kombinacije odluke, kandidat oko "grinje", udio tijela i pogodnost, greška kad
+CNN model nema prag, isti prag u `fuzija.yaml` i `fuzija.py`.
+
+**Ograničenja:** funkcija pretpostavlja sliku u BeeAlarmed formatu – na izrezu iz košnice bez
+prevođenja (#101) maska tijela klasične grane ne radi (oslanja se na zelenu pozadinu). Pravilo "siguran
+CNN" se uključuje u `fuzija.yaml` tek poslije provjere na slikama iz košnice (#105).
