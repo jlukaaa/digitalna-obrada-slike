@@ -851,5 +851,6 @@ slikama): sve četiri kombinacije odluke, kandidat oko "grinje", udio tijela i p
 CNN model nema prag, isti prag u `fuzija.yaml` i `fuzija.py`.
 
 **Ograničenja:** funkcija pretpostavlja sliku u BeeAlarmed formatu – na izrezu iz košnice bez
-prevođenja (#101) maska tijela klasične grane ne radi (oslanja se na zelenu pozadinu). Pravilo "siguran
-CNN" se uključuje u `fuzija.yaml` tek poslije provjere na slikama iz košnice (#105).
+prevođenja (#101) maska tijela klasične grane ne radi (oslanja se na zelenu pozadinu). Pravilo "siguran CNN" je isključeno: na testu smanjuje ručne provjere sa 51 na 17 (#107), ali se tada
+za te slike vjeruje samo CNN-u, a CNN još nije provjeren na slikama iz košnice. Uključuje se u
+`fuzija.yaml` (`prag_sigurnog_cnn: 0.95`) tek poslije provjere u #105.
