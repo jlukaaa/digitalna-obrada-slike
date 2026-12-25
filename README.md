@@ -63,7 +63,8 @@ digitalna-obrada-slike/
 │   ├── konfiguracija.py        ✅ učitavanje lokalnih putanja
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
 │   ├── klasicno/               ✅ normalizacija, maska tijela, maska kandidata po boji, oblik kandidata, skor mrlje
-│   ├── kosnica/                ✅ slike iz košnice: mjerenje razlika (#99), izdvajanje pčela (#100)
+│   ├── kosnica/                ✅ slike iz košnice: mjerenje razlika (#99), izdvajanje pčela (#100),
+│   │                              prevođenje u BeeAlarmed format (#101)
 │   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje, Grad-CAM
 │   ├── metrike.py              ✅ preciznost, odziv, F0.5 – iste za sve metode
 │   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)
@@ -71,7 +72,7 @@ digitalna-obrada-slike/
 │   ├── fuzija.py               ✅ tri odgovora: varoa / nema varoe / provjeri ručno
 │   └── predikcija.py           ✅ predvidi (CNN); analiziraj_pcelu → odluka fuzije za jednu pčelu (#102)
 ├── app/                        🛠 interfejs
-├── configs/                    ✅ trening.yaml, klasicno.yaml, kosnica.yaml, fuzija.yaml
+├── configs/                    ✅ trening.yaml, klasicno.yaml, kosnica.yaml, prevodjenje.yaml, fuzija.yaml
 ├── notebooks/                  ✅ eksperimenti (bez izlaza, vidi notebooks/README.md)
 ├── tests/                      ✅ testovi (na umjetnim slikama)
 ├── docs/                       ✅ dokumentacija i izvještaj
@@ -250,6 +251,23 @@ dobre = [iz for iz in izrezi if iz.razlog is None]
 Svaki izrez ima sliku, masku tijela, okvir i ugao; odbačeni imaju `razlog` (rub, premala, izduzena,
 spojene, mutna). Postupak i rezultat na zajedničkom uzorku: `docs/metoda.md`, sekcija 13;
 `notebooks/100_izdvajanje_pcela.ipynb`.
+
+### Prevođenje izreza u BeeAlarmed format (#101)
+
+```python
+from varoa.kosnica.izdvajanje import izdvoji_pcele
+from varoa.kosnica.prevodjenje import okvir_u_original, u_beealarmed
+
+for iz in izdvoji_pcele(slika):
+    if iz.razlog is None:
+        p = u_beealarmed(iz)                     # postavke iz configs/prevodjenje.yaml
+        # p.slika: 150 × 300 RGB → analiziraj_pcelu (#102); p.matrica: original → p.slika
+        uglovi = okvir_u_original((0, 0, 150, 300), p.matrica)   # gdje je izrez na slici košnice
+```
+
+Pčela se rotira uspravno, umanji na dužinu tijela 210 px i stavi na BeeAlarmed zelenu pozadinu (drugi krug
+mjerenja ispravi ugao i dužinu). Balans i ispravka boje su opcije, isključene po mjerenju. Postupak, povratni
+test i zašto boja ostaje neispravljena: `docs/metoda.md`, sekcija 15; `notebooks/101_prevodjenje_izreza.ipynb`.
 
 ### Analiza jedne pčele (#102)
 

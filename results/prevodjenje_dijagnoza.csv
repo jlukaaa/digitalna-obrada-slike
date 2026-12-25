@@ -1,0 +1,5 @@
+skup,n,cnn_ista_odluka,klasicno_ista_odluka,fuzija_ista_odluka,medijan_razlike_p_cnn,p90_razlike_p_cnn,medijan_razlike_skora,nove_lazne_klasicno,izgubljene_klasicno
+1 samo balans,957,0.9958,0.8088,0.8088,0.0009,0.0073,0.2053,91,68
+2 prevod bez balansa,957,0.9969,0.9289,0.9279,0.0003,0.003,0.0337,25,18
+3 prevod sa balansom,957,0.9937,0.6813,0.6834,0.0005,0.0071,0.4111,238,32
+4 ravno drvo bez balansa,957,0.9948,0.9383,0.9373,0.0003,0.0028,0.0304,15,17

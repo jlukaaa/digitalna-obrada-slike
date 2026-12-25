@@ -1,0 +1,2 @@
+skup,n,cnn_ista_odluka,klasicno_ista_odluka,fuzija_ista_odluka,medijan_razlike_p_cnn,p90_razlike_p_cnn,medijan_razlike_skora
+val: original naspram okrenute za 180°,980,0.9969,0.9847,0.9837,0.0002,0.0018,0.0063

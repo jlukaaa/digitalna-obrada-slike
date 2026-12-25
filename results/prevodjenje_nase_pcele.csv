@@ -1,0 +1,5 @@
+varijanta,n,cnn_varoa,klasicno_varoa,medijan_p_cnn,medijan_skora,odluka_varoa,odluka_nema varoe,odluka_provjeri ručno
+"b) maska #100, bijela tačka",46,0,12,0.0022,0.7491,0,34,12
+"a) maska #100 + 3 %, bez balansa",46,0,13,0.001,0.7787,0,33,13
+"b) maska #100, bez balansa",46,0,12,0.0022,0.7569,0,34,12
+"c) stroga maska, bez balansa",46,0,10,0.0024,0.7189,0,36,10

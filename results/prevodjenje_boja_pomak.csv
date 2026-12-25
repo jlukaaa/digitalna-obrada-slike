@@ -1,0 +1,4 @@
+skup,n,cnn_ista_odluka,klasicno_ista_odluka,fuzija_ista_odluka,medijan_razlike_p_cnn,p90_razlike_p_cnn,medijan_razlike_skora,val_varoa_tacno,val_nema_tacno,val_lazne_uzbune,val_promasene,val_provjeri_rucno,val_preciznost,val_odziv,nase_cnn_varoa,nase_klasicno_varoa,nase_medijan_skora,uslov_1,uslov_2
+pomak ab,980,0.998,0.8959,0.8939,0.0,0.0005,0.1011,107,754,0,2,117,1.0,0.5784,0,11,0.671,False,True
+pomak ab 50 %,980,0.999,0.951,0.95,0.0,0.0003,0.0317,139,782,0,1,58,1.0,0.7514,0,7,0.1095,False,True
+pomak lab,980,0.998,0.8755,0.8735,0.0,0.0006,0.1029,103,746,0,2,129,1.0,0.5568,0,7,0.0205,False,True

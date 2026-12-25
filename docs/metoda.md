@@ -854,3 +854,66 @@ CNN model nema prag, isti prag u `fuzija.yaml` i `fuzija.py`.
 prevođenja (#101) maska tijela klasične grane ne radi (oslanja se na zelenu pozadinu). Pravilo "siguran CNN" je isključeno: na testu smanjuje ručne provjere sa 51 na 17 (#107), ali se tada
 za te slike vjeruje samo CNN-u, a CNN još nije provjeren na slikama iz košnice. Uključuje se u
 `fuzija.yaml` (`prag_sigurnog_cnn: 0.95`) tek poslije provjere u #105.
+## 15. Prevođenje izreza iz košnice u BeeAlarmed format (#101)
+
+Izrez pčele iz slike košnice (`Izrez`, #100) treba dovesti na izgled slike na kojoj su modeli učeni:
+150 × 300, pčela uspravno, dužina tijela 210 px, BeeAlarmed zelena pozadina (ciljni format iz #99).
+Kod: `varoa.kosnica.prevodjenje.u_beealarmed(izrez, postavke, balans) -> Prevod`, parametri u
+`configs/prevodjenje.yaml`, provjere u `notebooks/101_prevodjenje_izreza.ipynb`.
+
+### Postupak
+
+1. **Rotacija i skala** – jedna afina transformacija: osa tijela iz #100 uspravno, dužina
+   `Izrez.duzina × 0,917` → 210 px, centar maske u centar slike. Korekcija 0,917 je medijan omjera dužine iz
+   klikova (#99) i `Izrez.duzina` na 46 dobrih pčela uzorka (p10–p90: 0,85–1,07; maska iz #100 hvata i
+   krila, pa je duža).
+2. **Pozadina** – maska iz #100, bez proširenja, ivica omekšana Gaussom (σ = 2 px); van nje BeeAlarmed
+   zelena (133, 214, 180).
+3. **Drugi krug** – na prevedenoj slici (sada sa zelenom pozadinom) maska tijela klasične grane – ista mjera
+   kao za BeeAlarmed u #99 (dužina = klikovi, ugao ±2°) – daje osu i dužinu tijela; ugao i skala se po njoj
+   isprave i slika se prevede još jednom iz originala. Ispravka se preskače ako je veća od 45° ili mijenja
+   dužinu više od 0,75–1,33 puta. Ugao iz #100 griješi u odnosu na klikove medijan 5°, ali kod 10 % pčela
+   više od 27° (izvan ±15° rotacije iz treninga CNN-a); poslije drugog kruga osa je uspravna (medijan nagiba
+   0,3°), a ispravka je primijenjena na 93 % pčela (medijan 2,2°, 90. percentil 6,8°).
+4. Uz sliku se vraća **matrica** (tačka originalne slike košnice → tačka izlaza), da se kandidati mogu
+   ucrtati na originalnu sliku (`u_original`, `okvir_u_original`).
+
+### Šta je izmjereno i odbačeno
+
+| korak | rezultat | odluka |
+|---|---|---|
+| smjer glave po prugama zatka (arhiva v0.2) | 56,7 % tačno na 500 BeeAlarmed slika (Wilson 53,6–59,7 %) | ne koristi se |
+| smjer glave po obliku (veća polovina = zadak) | 45,5 % tačno | ne koristi se |
+| pčela okrenuta za 180° (980 val slika) | ista odluka: CNN 99,7 %, klasična 98,5 %, fuzija 98,4 %; odziv 0,800 → 0,773 | smjer nije potreban |
+| maska: #100 + 3 % / #100 / stroga | povratni test, fuzija ista: 70,5 / 70,4 / 69,5 % | #100 bez proširenja (jednostavnija; stroga ponekad odsiječe tijelo) |
+| balans boje (bijela tačka cijele slike, #99) | povratni test: fuzija ista 68,3 % sa balansom, 92,8 % bez; naše pčele: nijedna promjena odluke | isključen |
+| prenos boje tijela, srednja vrijednost i std (LAB / ab) | povratni test 71,0 / 65,9 %; uzbune na našim pčelama 19 / 25 (bez: 12) | isključen |
+| pomak srednje boje tijela (ab / ab 50 % / lab) | val originali: fuzija 89,4 / 95,0 / 87,4 %, odziv 0,58 / 0,75 / 0,56 (bez: 0,80); naše uzbune 11 / 7 / 7 | isključen |
+
+**Povratni test** (dijelovi 6–9): svaka val slika (oznaka varoe poznata) se izdvoji sa zelene pozadine,
+uveća 2,2–2,7 puta, zarotira i zalijepi na komad praznog drveta iz naših slika; zatim cijeli lanac –
+izdvajanje (#100) i prevođenje (#101) – i poređenje odluka sa originalom. Izdvoji se 953–957 od 980 pčela.
+Konačnim postupkom fuzija ostaje ista na **93,5 %** slika (CNN 99,5 %, klasična 93,8 %). Oštrina se u
+testu ne kvari, pa on mjeri samo štetu od prevođenja.
+
+**Balans boje:** bijela tačka računata na komadu drveta jako pojača plavi kanal – pčele postanu
+plavkasto-ljubičaste, a klasična grana nađe "varou" po krilima (238 novih lažnih uzbuna klasične grane na
+957 slika). Na našim cijelim slikama najsvjetliji pikseli nisu drvo, pa je balans blag i ne mijenja
+nijednu odluku – nema koristi, a postoji rizik.
+
+**Boja tijela** je jedina mjera iz #99 koja ostaje van raspona BeeAlarmed (naše prevedene pčele: H 17, S 109, V 75;
+BeeAlarmed: 129, 59, 111). Na 46 dobrih pčela uzorka klasična grana daje "varoa" za 12, CNN ni za jednu
+(oznaka varoe na našim slikama nema, a varoa je rijetka – uglavnom lažne uzbune; crvene mrlje su
+većinom na tijelu, ne na drvetu). Svaka ispravka boje koja smanji te uzbune istovremeno pomjeri i boju
+prave grinje na BeeAlarmed pčelama, pa odziv pada: klasična grana prepoznaje varou po **apsolutnoj**
+boji naučenoj na BeeAlarmed slikama. Razvlačenje rasipanja (std) dodatno pojača šum boje mutnih pčela.
+
+### Ograničenja
+
+- Prevođenje ne popravlja oštrinu: naše pčele su i poslije prevođenja mekše od BeeAlarmed (oštrina 48
+  naspram 85).
+- Klasična grana na prevedenim pčelama iz košnice daje mnogo lažnih uzbuna (12 od 46); to se ne rješava
+  prevođenjem, nego klasičnom obradom razvijenom na našim slikama sa označenom varoom.
+- U izrezu ostaje drvo između nogu i ispod krila (maska iz #100), a ponekad i komad letvice zalijepljen uz
+  pčelu (ograničenje izdvajanja).
+- Pčele sa obojenom markicom (označene matice) daju lažnu uzbunu klasične grane.

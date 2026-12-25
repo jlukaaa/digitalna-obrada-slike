@@ -1,0 +1,8 @@
+mjera,skup,n,medijan,p10,p90
+omjer_duzine,dobri izrezi,46,0.9165,0.8469,1.0712
+omjer_duzine,svi spojeni,111,0.9553,0.8072,1.4991
+razlika_ugla,dobri izrezi,46,5.358,0.7878,26.951
+razlika_ugla,svi spojeni,111,6.918,0.8019,31.8758
+cx,BeeAlarmed centar tijela,500,74.7515,67.5448,81.1141
+cy,BeeAlarmed centar tijela,500,148.2823,128.6066,158.124
+udio_tijela,BeeAlarmed udio tijela,500,0.3627,0.3097,0.4238
