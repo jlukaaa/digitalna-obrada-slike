@@ -1,0 +1,44 @@
+# Prevođenje izreza pčele iz slike košnice u BeeAlarmed format (#101). Ciljne vrijednosti iz #99
+# (results/kosnica_ciljni_format.csv).
+
+sirina: 150                        # px izlazne slike (BeeAlarmed)
+visina: 300
+duzina_tijela: 210                 # px: dužina tijela na BeeAlarmed slici (#99, maska klasične grane = klikovi)
+korekcija_duzine: 0.917            # stvarna dužina / Izrez.duzina: medijan na 46 dobrih pčela sa klikovima (#99), notebook 101 dio 2
+boja_pozadine: [133, 214, 180]     # RGB, medijan pozadine 500 BeeAlarmed slika (#99)
+
+# maska pčele: "100" = maska iz #100; "stroga" = samo pikseli tamniji od drveta, na punoj rezoluciji
+# (drvo između nogu i ispod krila postaje pozadina). Povratni test (notebook 101, dio 6): ista odluka fuzije
+# 70,5 % (#100 + 3 %), 70,4 % (#100), 69,5 % (stroga) – razlika < 1 p. p., pa jednostavnija: #100 bez proširenja;
+# stroga maska ponekad odsiječe tijelo
+maska: "100"
+stroga_maska:
+  prag: 0.25                       # relativno tamnjenje prema drvetu; isto kao prag_nizak u kosnica.yaml (#100)
+  zatvaranje: 0.03                 # × dužina pčele (~15 px originala): spaja svijetle pruge zatka sa tijelom
+  zamucenje: 0.005                 # × dužina pčele: sigma Gaussa prije praga (šum drveta)
+prosirenje_maske: 0.0              # × duzina_tijela (povratni test: 0,03 nije bolje od 0)
+meki_rub: 0.01                     # sigma Gaussovog omekšavanja ivice, × duzina_tijela (~2 px)
+
+# balans boje: bijela tačka računata na CIJELOJ slici iz košnice (balans_slike, #99). Isključen: na našim
+# pčelama ne mijenja nijednu odluku, a u povratnom testu kvari klasičnu granu (fuzija ista 68 % sa, 93 % bez;
+# notebook 101, dijelovi 7 i 8)
+balans: bez                        # bez | bijela_tacka
+balans_procenat: 1.0               # najsvjetlijih 1 % piksela (po kanalu) postaje bijelo
+
+# boja tijela: prenos boje tijela (maska klasične grane) u LAB prema tipičnom BeeAlarmed tijelu. Isključen:
+# nijedna varijanta ne prolazi pravilo (notebook 101, dijelovi 9–10) – pomak koji smanji lažne uzbune
+# klasične grane na našim pčelama (12 → 7) sakrije i pravu varou na BeeAlarmed (odziv 0,80 → 0,75 ili niže)
+boja:
+  metoda: bez                      # bez | lab
+  kanali: lab                      # lab (boja i svjetlina) | ab (samo boja)
+  cilj_srednja: [101.40, 130.95, 128.39]   # tipično BeeAlarmed tijelo, OpenCV LAB (medijan 500 train slika)
+  cilj_std: [32.06, 10.55, 6.86]
+
+# smjer glave: ne određuje se – pruge pogode 57 %, oblik 46 % na BeeAlarmed (notebook 101, dio 1), a pčela
+# okrenuta za 180° daje istu odluku fuzije na 98,4 % val slika (dio 5; CNN je učen i sa RandomVerticalFlip)
+smjer: bez                         # pruge | oblik | bez
+
+# drugi krug: osa i dužina iz maske klasične grane na prevedenoj slici, pa ponovno prevođenje
+drugi_krug: true
+max_ispravka_ugla: 45              # stepeni; veća ispravka se ne primjenjuje (maska klasične grane je tada vjerovatno pogrešna)
+granice_ispravke_duzine: [0.75, 1.33]   # faktor skale; van ovoga se ne primjenjuje
