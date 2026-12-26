@@ -24,3 +24,5 @@ nbstripout
 # Paket projekta (src/varoa) – instalira se u "editable" modu,
 # pa izmjene u kodu odmah važe bez ponovne instalacije
 -e .
+
+gradio
