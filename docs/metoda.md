@@ -917,3 +917,20 @@ boji naučenoj na BeeAlarmed slikama. Razvlačenje rasipanja (std) dodatno poja�
 - U izrezu ostaje drvo između nogu i ispod krila (maska iz #100), a ponekad i komad letvice zalijepljen uz
   pčelu (ograničenje izdvajanja).
 - Pčele sa obojenom markicom (označene matice) daju lažnu uzbunu klasične grane.
+
+## 16. Interfejs (#103)
+
+`varoa.interfejs.analiziraj_sliku(slika, modeli, je_izrez, siguran_cnn) -> list[Pcela]` spaja cijeli lanac:
+izdvajanje (#100) → prevođenje (#101) → analiza (#102). Za svaku mrlju vraća izrez, a za dobre pčele i
+prevedenu sliku i analizu; odbačene nose razlog. Kad je ulaz već izrez jedne pčele, izdvajanje i
+prevođenje se preskaču. "Siguran CNN" pravi kopiju postavki fuzije, pa učitani modeli ostaju isti za
+sljedeću sliku.
+
+Gradio aplikacija (`app/aplikacija.py`) je tanak sloj iznad te funkcije: radi lokalno (127.0.0.1, bez
+javnog linka), prikazuje okvire na slici obojene po odluci, galeriju prevedenih pčela i tabelu. Od
+odbačenih prikazuje samo mrlje veličine pčele (`pov_rel ≥ 0,5`); sitni ostaci letvica i trake ulaza
+(~10 po slici na uzorku) se samo prebroje.
+
+Test bez browsera (`tests/test_interfejs.py`) zamjenjuje analizu lažnom funkcijom i provjerava tok:
+analiza dobija prevedenu sliku 300 × 150 (ne sirovi isječak), odbačene pčele se ne analiziraju, izrez
+preskače izdvajanje, a "siguran CNN" ne mijenja učitane modele.
