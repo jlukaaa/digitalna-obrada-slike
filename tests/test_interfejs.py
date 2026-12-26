@@ -1,4 +1,4 @@
-"""Tok interfejsa (#103) bez browsera: umjetna slika košnice → lista pčela.
+"""Tok interfejsa (#103) bez browsera: umjetna slika → lista pčela.
 
 Analiza (#102) je zamijenjena lažnom funkcijom, da test provjerava samo tok (modele testira
 test_analiza_pcele.py).
@@ -9,11 +9,20 @@ import pytest
 
 from test_izdvajanje import dodaj_pcelu, drvo
 from varoa import interfejs
+from varoa.kosnica.fotografija import izrez_iz_fotografije
 from varoa.predikcija import Analiza, Modeli
 
 MODELI = Modeli(cnn=None, meta={"prag": 0.72}, klasicno={}, postavke_klasicno={},
                 fuzija={"prag_klasicno": 0.93, "prag_sigurnog_cnn": None})
 IZREZ = np.full((300, 150, 3), (136, 220, 184), np.uint8)     # BeeAlarmed format (samo pozadina)
+ZELENA = (133, 214, 180)                                      # pozadina prevoda (configs/prevodjenje.yaml)
+
+
+def fotografija(ugao=30):
+    """Jedna pčela (dužina 220 px) na sivoj pozadini 300 × 400 – kao fotografija, ne kao košnica."""
+    rng = np.random.default_rng(0)
+    siva = np.full((400, 300, 3), (120, 120, 125), np.float32) + rng.normal(0, 4, (400, 300, 1))
+    return dodaj_pcelu(np.clip(siva, 0, 255).astype(np.uint8), (150, 200), ugao, duzina=220)
 
 
 @pytest.fixture
@@ -43,13 +52,35 @@ def test_odbacene_bez_analize(pozivi):
     assert pozivi == []
 
 
-def test_izrez_preskace_izdvajanje(pozivi):
-    pcele = interfejs.analiziraj_sliku(IZREZ, MODELI, je_izrez=True)
+def test_beealarmed_preskace_izdvajanje(pozivi):
+    pcele = interfejs.analiziraj_sliku(IZREZ, MODELI, nacin="beealarmed")
     assert len(pcele) == 1 and pcele[0].izrez is None and pcele[0].razlog is None
     assert pozivi == [((300, 150, 3), None)]
 
 
+def test_fotografija(pozivi):
+    pcele = interfejs.analiziraj_sliku(fotografija(), MODELI, nacin="fotografija")
+    assert len(pcele) == 1
+    p = pcele[0].prevod.slika
+    assert p.shape == (300, 150, 3)
+    assert tuple(p[0, 0]) == ZELENA and tuple(p[-1, -1]) == ZELENA     # siva pozadina je zamijenjena zelenom
+    assert pozivi == [((300, 150, 3), None)]
+
+
+def test_izrez_iz_fotografije():
+    iz = izrez_iz_fotografije(fotografija(ugao=30))
+    assert iz.duzina == pytest.approx(220, rel=0.1)
+    assert ((iz.ugao - 120 + 90) % 180) - 90 == pytest.approx(0, abs=5)    # 30° od x-ose = 120° od vertikale
+    with pytest.raises(ValueError, match="nije nađena"):
+        izrez_iz_fotografije(np.full((100, 100, 3), 120, np.uint8))     # prazna slika
+
+
+def test_nepoznat_nacin():
+    with pytest.raises(ValueError, match="Nepoznat način"):
+        interfejs.analiziraj_sliku(IZREZ, MODELI, nacin="video")
+
+
 def test_siguran_cnn_ne_mijenja_modele(pozivi):
-    interfejs.analiziraj_sliku(IZREZ, MODELI, je_izrez=True, siguran_cnn=True)
+    interfejs.analiziraj_sliku(IZREZ, MODELI, nacin="beealarmed", siguran_cnn=True)
     assert pozivi == [((300, 150, 3), 0.95)]
     assert MODELI.fuzija["prag_sigurnog_cnn"] is None       # učitani modeli ostaju isti za sljedeću sliku

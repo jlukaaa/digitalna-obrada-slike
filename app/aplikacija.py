@@ -13,6 +13,11 @@ from varoa.predikcija import ucitaj_modele
 
 BOJE = {"varoa": (220, 40, 40), "provjeri ručno": (255, 165, 0), "nema varoe": (40, 180, 70)}
 SIVA = (150, 150, 150)                         # odbačene pčele
+NACINI = {
+    "Slika košnice (više pčela)": "kosnica",
+    "Fotografija jedne pčele (bilo koja pozadina)": "fotografija",
+    "BeeAlarmed izrez (zelena pozadina, 150 × 300)": "beealarmed",
+}
 
 MODELI = ucitaj_modele()                       # jednom, pri pokretanju
 
@@ -52,14 +57,18 @@ def tabela(pcele):
             "skor klasične": round(a.skor_klasicno, 3) if a else None,
             "pogodna": a.pogodna if a else None,
         })
-    return pd.DataFrame(redovi)
+    return pd.DataFrame(redovi, columns=["pčela", "rezultat", "p_cnn", "skor klasične", "pogodna"])
 
 
-def analiziraj(slika, je_izrez, siguran_cnn):
+def analiziraj(slika, nacin_tekst, siguran_cnn):
     if slika is None:
         raise gr.Error("Prvo ubaci sliku.")
     slika = u_rgb(slika)
-    pcele = analiziraj_sliku(slika, MODELI, je_izrez=je_izrez, siguran_cnn=siguran_cnn)
+    nacin = NACINI[nacin_tekst]
+    try:
+        pcele = analiziraj_sliku(slika, MODELI, nacin=nacin, siguran_cnn=siguran_cnn)
+    except ValueError as e:                    # npr. na fotografiji nije nađena pčela
+        raise gr.Error(str(e)) from e
     svih = len(pcele)
     pcele = [pc for pc in pcele if pc.analiza or pc.izrez.pov_rel >= 0.5]     # bez sitnih ostataka (letvice, traka)
     analizirane = [(i, pc) for i, pc in enumerate(pcele, 1) if pc.analiza]
@@ -68,25 +77,26 @@ def analiziraj(slika, je_izrez, siguran_cnn):
     sazetak = (f"**{len(analizirane)}** analiziranih pčela – varoa: {n['varoa']}, "
                f"provjeri ručno: {n['provjeri ručno']}, nema varoe: {n['nema varoe']}; "
                f"odbačeno: {len(pcele) - len(analizirane)} (+ {svih - len(pcele)} sitnih ostataka)")
-    oznacena = slika if je_izrez else oznaci(slika, pcele)
+    oznacena = slika if nacin == "beealarmed" else oznaci(slika, pcele)
     return oznacena, galerija, tabela(pcele), sazetak
 
 
 with gr.Blocks(title="Detekcija varoe") as aplikacija:
-    gr.Markdown("# Detekcija varoe na pčelama\nUbaci sliku ulaza u košnicu ili izrez jedne pčele (BeeAlarmed).")
+    gr.Markdown("# Detekcija varoe na pčelama\n"
+                "Ubaci sliku ulaza u košnicu, fotografiju jedne pčele ili BeeAlarmed izrez.")
     with gr.Row():
         with gr.Column():
             ulaz = gr.Image(type="numpy", label="Slika")
-            je_izrez = gr.Checkbox(label="Slika je već izrez jedne pčele (preskače izdvajanje)")
+            nacin = gr.Radio(list(NACINI), value=list(NACINI)[0], label="Šta je na slici?")
             siguran = gr.Checkbox(label='"Siguran CNN": p_cnn ≥ 0,95 je varoa i kad klasična grana kaže ne')
             dugme = gr.Button("Analiziraj", variant="primary")
         with gr.Column():
             sazetak = gr.Markdown()
             oznacena = gr.Image(label="Zeleno: nema · narandžasto: provjeri · crveno: varoa · sivo: odbačena")
     galerija = gr.Gallery(label="Analizirane pčele (BeeAlarmed format)", columns=6, height=420,
-                          object_fit="contain")
+                          object_fit="contain", allow_preview=False, preview=False)
     tab = gr.Dataframe(label="Sve pčele")
-    dugme.click(analiziraj, inputs=[ulaz, je_izrez, siguran], outputs=[oznacena, galerija, tab, sazetak])
+    dugme.click(analiziraj, inputs=[ulaz, nacin, siguran], outputs=[oznacena, galerija, tab, sazetak])
 
 if __name__ == "__main__":
     aplikacija.launch(server_name="127.0.0.1", share=False, inbrowser=True)
