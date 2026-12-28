@@ -852,8 +852,8 @@ CNN model nema prag, isti prag u `fuzija.yaml` i `fuzija.py`.
 
 **Ograničenja:** funkcija pretpostavlja sliku u BeeAlarmed formatu – na izrezu iz košnice bez
 prevođenja (#101) maska tijela klasične grane ne radi (oslanja se na zelenu pozadinu). Pravilo "siguran CNN" je isključeno: na testu smanjuje ručne provjere sa 51 na 17 (#107), ali se tada
-za te slike vjeruje samo CNN-u, a CNN još nije provjeren na slikama iz košnice. Uključuje se u
-`fuzija.yaml` (`prag_sigurnog_cnn: 0.95`) tek poslije provjere u #105.
+za te slike vjeruje samo CNN-u. Na slikama iz košnice (#105, sekcija 17) preciznost pčela sa p_cnn ≥ 0,95
+bila je 0,70, daleko ispod uslova P ≥ 0,95, pa pravilo ostaje isključeno (`prag_sigurnog_cnn: null` u `fuzija.yaml`).
 ## 15. Prevođenje izreza iz košnice u BeeAlarmed format (#101)
 
 Izrez pčele iz slike košnice (`Izrez`, #100) treba dovesti na izgled slike na kojoj su modeli učeni:
@@ -903,8 +903,8 @@ nijednu odluku – nema koristi, a postoji rizik.
 
 **Boja tijela** je jedina mjera iz #99 koja ostaje van raspona BeeAlarmed (naše prevedene pčele: H 17, S 109, V 75;
 BeeAlarmed: 129, 59, 111). Na 46 dobrih pčela uzorka klasična grana daje "varoa" za 12, CNN ni za jednu
-(oznaka varoe na našim slikama nema, a varoa je rijetka – uglavnom lažne uzbune; crvene mrlje su
-većinom na tijelu, ne na drvetu). Svaka ispravka boje koja smanji te uzbune istovremeno pomjeri i boju
+(na tom uzorku nema vidljive varoe, pa su to lažne uzbune; varoa je rijetka, ali na našim slikama postoji, sekcija 17;
+crvene mrlje su većinom na tijelu, ne na drvetu). Svaka ispravka boje koja smanji te uzbune istovremeno pomjeri i boju
 prave grinje na BeeAlarmed pčelama, pa odziv pada: klasična grana prepoznaje varou po **apsolutnoj**
 boji naučenoj na BeeAlarmed slikama. Razvlačenje rasipanja (std) dodatno pojača šum boje mutnih pčela.
 
@@ -972,3 +972,66 @@ tačni (umjetna pčela pod 30°), nepoznat način javlja grešku, a "siguran CNN
   bijelim predmetom uz pčelu: grinja promašena). Pčela odsječena rubovima slike nije podržana.
 - Na fotografijama je isprobano samo nekoliko slika; sistematska provjera je dio #105 (slike sa varoom iz
   drugih izvora).
+
+## 17. Provjera na slikama iz košnice (#105)
+
+Cijeli lanac (#103: izdvajanje → prevođenje → analiza) pokrenut je na slikama iz sve tri košnice. Kod:
+`python -m varoa.kosnica.serija --folder <...> --korak 10` (svaka 10. slika iz svakog foldera; susjedni
+kadrovi su skoro isti), sažetak u `varoa.kosnica.provjera` i `notebooks/105_provjera_kosnica.ipynb`, brojevi u
+`results/kosnica_odluke_105.csv` i `results/kosnica_ocjene_105.csv`. Izrezi i tabele sa imenima slika su lokalni.
+
+Folder `FajloviSaZelenimZutim` (markirane pčele) sadrži kopije slika iz `Slike6` i `Slike7` (isto ime, isti
+rezultat), pa se ne broji. Slike sa istim imenom u `Slike6` i `Slike7` nisu kopije: svih 589 takvih parova daje
+različit rezultat (dvije kamere u istoj sekundi).
+
+### Odluke
+
+| košnica, dan | slika | pčela | nema varoe | provjeri ručno | varoa |
+|---|---|---|---|---|---|
+| Košnica 1, 01.08. | 4869 | 7615 | 6481 | 1124 | 10 |
+| Košnica 1, 31.08. | 4074 | 2025 | 1720 | 302 | 3 |
+| Košnica 6, 28.07. | 4932 | 2947 | 2762 | 185 | 0 |
+| Košnica 7, 07.08. | 392 | 185 | 139 | 46 | 0 |
+| **ukupno** | **14 267** | **12 772** | **11 102** | **1657 (13,0 %)** | **13** |
+
+- Od 1657 "provjeri ručno" u 1582 klasična grana kaže varoa, a CNN ne – očekivane lažne uzbune klasične grane na
+  našoj kameri (isto kao 12 od 46 u sekciji 15); u 75 CNN kaže varoa, a klasična ne.
+- Probni prolaz na 50 slika (54 pčele) nije našao nijednu "varoa" (najveći p_cnn 0,11): varoa je rijetka i
+  uzorak od 50 slika je premali.
+
+### Ručni pregled
+
+Pregledane su sve pčele sa p_cnn ≥ prag CNN-a (0,7206): 13 "varoa" i 75 "provjeri ručno" (88 bez kopija), na
+izrezu iz originalne slike i na prevedenoj slici. Ocjena: grinja vidljiva da / ne / nesigurno / loša slika.
+Preciznost = da / (da + ne); "nesigurno" (3) i loše slike (2) se ne računaju.
+
+| grupa | pčela | da | ne | preciznost | 95 % interval (Wilson) |
+|---|---|---|---|---|---|
+| obje grane varoa | 13 | 6 | 7 | 0,46 | 0,23–0,71 |
+| CNN da, klasična ne | 75 | 40 | 30 | 0,57 | 0,46–0,68 |
+| p_cnn ≥ 0,95 ("siguran CNN") | 38 | 26 | 11 | 0,70 | 0,54–0,83 |
+| p_cnn 0,72–0,95 | 50 | 20 | 26 | 0,43 | 0,30–0,58 |
+| **sve sa p_cnn ≥ prag** | **88** | **46** | **37** | **0,55** | 0,45–0,66 |
+
+Po košnici (da / pregledano): Košnica 1, 01.08. 36 / 53; Košnica 1, 31.08. 1 / 12; Košnica 6 9 / 22; Košnica 7 0 / 1.
+
+### Zaključak
+
+- **Na našim slikama ima varoe**: 46 kadrova sa vidljivom grinjom, najviše u Košnici 1 (01.08.) i Košnici 6.
+  Šest parova uzastopnih kadrova (2–10 s, isti položaj) su vjerovatno ista pčela i dobili su istu ocjenu, pa je
+  različitih pčela najviše ~40.
+- **CNN na našoj kameri ima preciznost ~0,55** (BeeAlarmed test: 0,994). Lažne uzbune su sitne roze ili crvene
+  tačke na zatku (premale za grinju), ljubičasti odsjaji (boja varoe na BeeAlarmed slikama je crveno-ljubičasta,
+  sekcija 5) i jednolično taman crvenkast zadak.
+- **"Siguran CNN" ostaje isključen**: i sa p_cnn ≥ 0,95 preciznost je 0,70, daleko ispod uslova P ≥ 0,95.
+- **Slaganje sa klasičnom granom ne pomaže na našim slikama**: kad obje grane kažu varoa, preciznost je 0,46.
+  Klasična grana prepoznaje varou po boji naučenoj na BeeAlarmed; od 46 grinja 28 ima skor 0,5–0,93 (ispod praga
+  0,93), a 5 ispod 0,1. Ovih 46 označenih grinja su prvi primjeri varoe sa naše kamere (materijal za #114).
+
+### Ograničenja
+
+- Ocjene je dala jedna osoba, na mutnim izrezima, i **ne naslijepo** (odluka i p_cnn su bili u imenu fajla).
+- Pregledane su samo pčele sa p_cnn ≥ prag: **odziv nije poznat** (koliko je grinja među 11 102 "nema varoe" i
+  1582 "provjeri ručno" gdje CNN kaže ne).
+- Ista pčela može biti u više kadrova; brojevi su po kadru, ne po pčeli.
+- Samo jutarnje slike (07–12 h), 3 košnice i 4 dana; Košnica 7 ima malo slika (392).
