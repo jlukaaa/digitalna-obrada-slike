@@ -42,8 +42,9 @@ oblik, samo CNN, fuzija) prijavljuju se precision, recall i F0.5. Detalji su u
 Kod fuzije se "provjeri ručno" računa kao "nema varoe". Jedina lažna uzbuna je najvjerovatnije
 greška u oznaci (vidi `docs/metoda.md`, sekcija 11).
 
-**Interfejs** (kasnije) iz bilo koje slike izdvoji pčelu i pošalje je kroz isti postupak.
-Sve ide preko `varoa.predikcija`, pa interfejs ne zavisi od detalja treninga.
+**Interfejs** (`python app/aplikacija.py`, #103) iz slike ulaza u košnicu izdvoji pčele, prevede ih u
+BeeAlarmed format i za svaku da odluku fuzije. Cijeli tok je u `varoa.interfejs.analiziraj_sliku`, pa
+interfejs ne zavisi od detalja treninga.
 
 > Raniji pristup klasičnom obradom slike (izdvajanje pčela, praćenje kroz
 > slike, ujednačavanje) sačuvan je pod tagom
@@ -70,8 +71,9 @@ digitalna-obrada-slike/
 │   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)
 │   ├── evaluacija.py           ✅ izbor praga na val dijelu, metrike na val i test
 │   ├── fuzija.py               ✅ tri odgovora: varoa / nema varoe / provjeri ručno
+│   ├── interfejs.py            ✅ cijeli tok za jednu sliku: izdvajanje → prevođenje → analiza (#103)
 │   └── predikcija.py           ✅ predvidi (CNN); analiziraj_pcelu → odluka fuzije za jednu pčelu (#102)
-├── app/                        🛠 interfejs
+├── app/                        ✅ interfejs (Gradio): python app/aplikacija.py
 ├── configs/                    ✅ trening.yaml, klasicno.yaml, kosnica.yaml, prevodjenje.yaml, fuzija.yaml
 ├── notebooks/                  ✅ eksperimenti (bez izlaza, vidi notebooks/README.md)
 ├── tests/                      ✅ testovi (na umjetnim slikama)
@@ -285,6 +287,35 @@ print(a.odluka, a.p_cnn, a.skor_klasicno, a.pogodna)
 
 Imena modela su u `configs/fuzija.yaml` (sami modeli su u `putanje.modeli`). Na val slikama daje iste
 odluke kao `python -m varoa.fuzija` (`notebooks/102_analiza_pcele.ipynb`); opis u `docs/metoda.md`, sekcija 14.
+
+### Interfejs (#103)
+
+```bash
+python app/aplikacija.py
+```
+
+Otvara se u browseru na `http://127.0.0.1:7860`. Server radi samo lokalno (bez javnog linka), pa slike ne
+napuštaju računar. Modeli se čitaju iz `putanje.modeli` (imena u `configs/fuzija.yaml`).
+
+**Šta je na slici?** – tri načina:
+
+- **Slika košnice (više pčela):** izdvajanje (#100) → prevođenje (#101) → analiza. Okviri na slici (zeleno: nema
+  varoe, narandžasto: provjeri ručno, crveno: varoa, sivo: odbačena uz razlog), galerija prevedenih pčela, tabela.
+- **Fotografija jedne pčele (bilo koja pozadina):** pčela je najveći objekat koji se po boji razlikuje od rubova
+  slike; dužina i ugao se mjere iz njene maske, pa ide kroz isto prevođenje (#101).
+- **BeeAlarmed izrez (zelena pozadina, 150 × 300):** bez izdvajanja i prevođenja.
+
+**"Siguran CNN"** (p_cnn ≥ 0,95 → varoa i kad klasična grana kaže ne): podrazumijevano isključen, dok se ne
+provjeri na našim slikama (#105).
+
+Isti tok bez interfejsa, npr. za mnogo slika:
+
+```python
+from varoa.interfejs import analiziraj_sliku
+from varoa.predikcija import ucitaj_modele
+
+pcele = analiziraj_sliku(slika, ucitaj_modele(), nacin="kosnica")   # ili "fotografija", "beealarmed"
+```
 
 ## Testovi i provjera koda
 
