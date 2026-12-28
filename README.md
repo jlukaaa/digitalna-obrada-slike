@@ -297,11 +297,16 @@ python app/aplikacija.py
 Otvara se u browseru na `http://127.0.0.1:7860`. Server radi samo lokalno (bez javnog linka), pa slike ne
 napuštaju računar. Modeli se čitaju iz `putanje.modeli` (imena u `configs/fuzija.yaml`).
 
-- **Slika košnice:** okviri na slici (zeleno: nema varoe, narandžasto: provjeri ručno, crveno: varoa,
-  sivo: odbačena uz razlog), galerija prevedenih pčela sa p_cnn i skorom klasične grane, tabela svih pčela.
-- **"Slika je već izrez jedne pčele":** preskače izdvajanje i prevođenje (BeeAlarmed slika 150 × 300).
-- **"Siguran CNN"** (p_cnn ≥ 0,95 → varoa i kad klasična grana kaže ne): podrazumijevano isključen, dok se
-  ne provjeri na našim slikama (#105).
+**Šta je na slici?** – tri načina:
+
+- **Slika košnice (više pčela):** izdvajanje (#100) → prevođenje (#101) → analiza. Okviri na slici (zeleno: nema
+  varoe, narandžasto: provjeri ručno, crveno: varoa, sivo: odbačena uz razlog), galerija prevedenih pčela, tabela.
+- **Fotografija jedne pčele (bilo koja pozadina):** pčela je najveći objekat koji se po boji razlikuje od rubova
+  slike; dužina i ugao se mjere iz njene maske, pa ide kroz isto prevođenje (#101).
+- **BeeAlarmed izrez (zelena pozadina, 150 × 300):** bez izdvajanja i prevođenja.
+
+**"Siguran CNN"** (p_cnn ≥ 0,95 → varoa i kad klasična grana kaže ne): podrazumijevano isključen, dok se ne
+provjeri na našim slikama (#105).
 
 Isti tok bez interfejsa, npr. za mnogo slika:
 
@@ -309,7 +314,7 @@ Isti tok bez interfejsa, npr. za mnogo slika:
 from varoa.interfejs import analiziraj_sliku
 from varoa.predikcija import ucitaj_modele
 
-pcele = analiziraj_sliku(slika, ucitaj_modele())        # lista: izrez, prevod, analiza (ili razlog odbacivanja)
+pcele = analiziraj_sliku(slika, ucitaj_modele(), nacin="kosnica")   # ili "fotografija", "beealarmed"
 ```
 
 ## Testovi i provjera koda

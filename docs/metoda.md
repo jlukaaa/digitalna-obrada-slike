@@ -920,17 +920,55 @@ boji naučenoj na BeeAlarmed slikama. Razvlačenje rasipanja (std) dodatno poja�
 
 ## 16. Interfejs (#103)
 
-`varoa.interfejs.analiziraj_sliku(slika, modeli, je_izrez, siguran_cnn) -> list[Pcela]` spaja cijeli lanac:
+`varoa.interfejs.analiziraj_sliku(slika, modeli, nacin, siguran_cnn) -> list[Pcela]` spaja cijeli lanac:
 izdvajanje (#100) → prevođenje (#101) → analiza (#102). Za svaku mrlju vraća izrez, a za dobre pčele i
-prevedenu sliku i analizu; odbačene nose razlog. Kad je ulaz već izrez jedne pčele, izdvajanje i
-prevođenje se preskaču. "Siguran CNN" pravi kopiju postavki fuzije, pa učitani modeli ostaju isti za
-sljedeću sliku.
+prevedenu sliku i analizu; odbačene nose razlog. "Siguran CNN" pravi kopiju postavki fuzije, pa učitani
+modeli ostaju isti za sljedeću sliku.
+
+Tri načina ulaza:
+
+- **`kosnica`** – slika ulaza u košnicu, više pčela: izdvajanje (#100), pa prevođenje svake dobre pčele.
+- **`fotografija`** – jedna pčela na jednoličnoj pozadini, bilo koje veličine (`kosnica/fotografija.py`).
+  Izdvajanje iz #100 tu ne radi (pretpostavlja drvo i pčelu od ~490 px), pa: boja pozadine je medijan
+  rubova slike (LAB), pčela su pikseli čija je udaljenost boje od pozadine iznad Otsu praga, zatim
+  zatvaranje i otvaranje, najveća mrlja i popunjene rupe; dužina i ugao se mjere iz te maske (momenti,
+  isto kao u #100) i izrez ide kroz isto prevođenje (#101).
+- **`beealarmed`** – već izrez 150 × 300 sa zelenom pozadinom: analiza bez izdvajanja i prevođenja.
 
 Gradio aplikacija (`app/aplikacija.py`) je tanak sloj iznad te funkcije: radi lokalno (127.0.0.1, bez
 javnog linka), prikazuje okvire na slici obojene po odluci, galeriju prevedenih pčela i tabelu. Od
 odbačenih prikazuje samo mrlje veličine pčele (`pov_rel ≥ 0,5`); sitni ostaci letvica i trake ulaza
 (~10 po slici na uzorku) se samo prebroje.
 
-Test bez browsera (`tests/test_interfejs.py`) zamjenjuje analizu lažnom funkcijom i provjerava tok:
-analiza dobija prevedenu sliku 300 × 150 (ne sirovi isječak), odbačene pčele se ne analiziraju, izrez
-preskače izdvajanje, a "siguran CNN" ne mijenja učitane modele.
+**Isprobano na pravim slikama:**
+
+| slika | način | p_cnn | skor klasične | odluka |
+|---|---|---|---|---|
+| slika košnice 05 iz uzorka (#100) | košnica | – | – | 4 pčele: 3 nema varoe, 1 provjeri ručno; 3 odbačene |
+| val slika sa varoom | BeeAlarmed izrez | 1,00 | 0,997 | varoa |
+| fotografija pčele sa 2 grinje, siva pozadina | fotografija | 1,00 | 0,085 | provjeri ručno (sa "sigurnim CNN-om": varoa) |
+| fotografija nakrivljene pčele sa grinjom, siva pozadina | BeeAlarmed izrez (pogrešan način) | 0,016 | 0,19 | nema varoe |
+| ista | fotografija | 0,003 | 0,114 | nema varoe ✗ – bijeli predmet uz pčelu ušao u masku, pa osa i rotacija pogrešne |
+
+Na fotografiji na kojoj je pčela cijela i sama na jednoličnoj pozadini CNN prepoznaje grinju poslije
+prevođenja (p = 1,00), a klasična grana ne: grinje na tim slikama su jarko crveno-narandžaste, a klasična
+grana prepoznaje varou po apsolutnoj boji naučenoj na BeeAlarmed (isto ograničenje kao na slikama iz košnice,
+sekcija 15; #114) – fuzija daje "provjeri ručno", a ne "nema varoe". Na drugoj fotografiji pčela je odsječena
+rubovima slike, a uz nju je bijeli predmet koji se po boji razlikuje od pozadine i uđe u masku; osa mrlje je
+tada pogrešna, pčela se ne uspravi i grinja je promašena.
+
+Test bez browsera (`tests/test_interfejs.py`, 7) zamjenjuje analizu lažnom funkcijom i provjerava tok:
+analiza dobija prevedenu sliku 300 × 150 (ne sirovi isječak), odbačene pčele se ne analiziraju, BeeAlarmed
+izrez preskače izdvajanje, fotografija dobija zelenu pozadinu, a ugao i dužina iz maske fotografije su
+tačni (umjetna pčela pod 30°), nepoznat način javlja grešku, a "siguran CNN" ne mijenja učitane modele.
+
+**Ograničenja:**
+
+- Korekcija dužine u prevođenju (0,917, `prevodjenje.yaml`) je kalibrisana na maskama iz #100 na slikama
+  košnice, ne na fotografijama; maska fotografije je drugačija (drugi prag, puna rezolucija), pa dužina
+  pčele na prevedenoj fotografiji može odstupati od 210 px.
+- Način "fotografija" pretpostavlja jednu cijelu pčelu i jednoličnu pozadinu: drugi predmet, sjena ili druga
+  pčela koja se po boji razlikuje od pozadine uđu u masku i pokvare osu i dužinu (isprobana fotografija sa
+  bijelim predmetom uz pčelu: grinja promašena). Pčela odsječena rubovima slike nije podržana.
+- Na fotografijama je isprobano samo nekoliko slika; sistematska provjera je dio #105 (slike sa varoom iz
+  drugih izvora).

@@ -12,6 +12,7 @@ matplotlib
 scikit-learn
 pyyaml
 tqdm
+gradio>=6.34.0
 
 # Testovi i provjera koda
 pytest
@@ -25,4 +26,3 @@ nbstripout
 # pa izmjene u kodu odmah važe bez ponovne instalacije
 -e .
 
-gradio
