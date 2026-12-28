@@ -1,0 +1,4 @@
+dio,varoa,bez_varoe_pregled,bez_varoe_nasumicno,ukupno
+train,28,24,300,352
+val,9,3,100,112
+test,9,10,200,219
