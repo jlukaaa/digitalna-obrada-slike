@@ -1002,36 +1002,60 @@ različit rezultat (dvije kamere u istoj sekundi).
 ### Ručni pregled
 
 Pregledane su sve pčele sa p_cnn ≥ prag CNN-a (0,7206): 13 "varoa" i 75 "provjeri ručno" (88 bez kopija), na
-izrezu iz originalne slike i na prevedenoj slici. Ocjena: grinja vidljiva da / ne / nesigurno / loša slika.
-Preciznost = da / (da + ne); "nesigurno" (3) i loše slike (2) se ne računaju.
+izrezu iz originalne slike. Prva ocjena (46 "da") je poslije konsultacije sa pčelarom ponovljena strožije:
+sitne roze ili crvene tačke, odsjaji i narandžaste mrlje (polen) nisu grinja. Konačna ocjena: 11 da, 72 ne,
+3 nesigurno, 2 loše slike. Preciznost = da / (da + ne).
 
 | grupa | pčela | da | ne | preciznost | 95 % interval (Wilson) |
 |---|---|---|---|---|---|
-| obje grane varoa | 13 | 6 | 7 | 0,46 | 0,23–0,71 |
-| CNN da, klasična ne | 75 | 40 | 30 | 0,57 | 0,46–0,68 |
-| p_cnn ≥ 0,95 ("siguran CNN") | 38 | 26 | 11 | 0,70 | 0,54–0,83 |
-| p_cnn 0,72–0,95 | 50 | 20 | 26 | 0,43 | 0,30–0,58 |
-| **sve sa p_cnn ≥ prag** | **88** | **46** | **37** | **0,55** | 0,45–0,66 |
+| obje grane varoa | 13 | 0 | 13 | 0,00 | 0,00–0,23 |
+| CNN da, klasična ne | 75 | 11 | 59 | 0,16 | 0,09–0,26 |
+| p_cnn ≥ 0,95 ("siguran CNN") | 38 | 5 | 32 | 0,14 | 0,06–0,28 |
+| p_cnn 0,72–0,95 | 50 | 6 | 40 | 0,13 | 0,06–0,26 |
+| **sve sa p_cnn ≥ prag** | **88** | **11** | **72** | **0,13** | 0,08–0,22 |
 
-Po košnici (da / pregledano): Košnica 1, 01.08. 36 / 53; Košnica 1, 31.08. 1 / 12; Košnica 6 9 / 22; Košnica 7 0 / 1.
+Po košnici (da / pregledano): Košnica 1, 01.08. 8 / 53; Košnica 1, 31.08. 1 / 12; Košnica 6 2 / 22; Košnica 7 0 / 1.
 
 ### Zaključak
 
-- **Na našim slikama ima varoe**: 46 kadrova sa vidljivom grinjom, najviše u Košnici 1 (01.08.) i Košnici 6.
-  Šest parova uzastopnih kadrova (2–10 s, isti položaj) su vjerovatno ista pčela i dobili su istu ocjenu, pa je
-  različitih pčela najviše ~40.
-- **CNN na našoj kameri ima preciznost ~0,55** (BeeAlarmed test: 0,994). Lažne uzbune su sitne roze ili crvene
-  tačke na zatku (premale za grinju), ljubičasti odsjaji (boja varoe na BeeAlarmed slikama je crveno-ljubičasta,
-  sekcija 5) i jednolično taman crvenkast zadak.
-- **"Siguran CNN" ostaje isključen**: i sa p_cnn ≥ 0,95 preciznost je 0,70, daleko ispod uslova P ≥ 0,95.
-- **Slaganje sa klasičnom granom ne pomaže na našim slikama**: kad obje grane kažu varoa, preciznost je 0,46.
-  Klasična grana prepoznaje varou po boji naučenoj na BeeAlarmed; od 46 grinja 28 ima skor 0,5–0,93 (ispod praga
-  0,93), a 5 ispod 0,1. Ovih 46 označenih grinja su prvi primjeri varoe sa naše kamere (materijal za #114).
+- **Varoa na našim slikama postoji, ali je rijetka**: 11 kadrova, vjerovatno oko 8 različitih pčela (dio su
+  uzastopni kadrovi iste pčele), najviše u Košnici 1 (01.08., 09:40–10:10).
+- **Svih 13 odluka "varoa" su lažne uzbune**, a svih 11 grinja je u "provjeri ručno" (CNN da, klasična grana ne;
+  skor klasične 0,29–0,90). Na novoj kameri ni jedna grana nije dovoljno pouzdana da odlučuje sama.
+- **CNN na našoj kameri ima preciznost ~0,13** (BeeAlarmed test: 0,994). Lažne uzbune: sitne roze ili crvene
+  tačke na zatku, ljubičasti odsjaji (boja varoe na BeeAlarmed slikama je crveno-ljubičasta, sekcija 5),
+  narandžaste mrlje (polen) i taman crvenkast zadak.
+- **"Siguran CNN" ostaje isključen** (preciznost 0,14 za p_cnn ≥ 0,95).
+- 83 jasno ocijenjene pčele (11 da, 72 ne) su mali skup za procjenu na našoj kameri (#114, sekcija 18).
 
 ### Ograničenja
 
-- Ocjene je dala jedna osoba, na mutnim izrezima, i **ne naslijepo** (odluka i p_cnn su bili u imenu fajla).
-- Pregledane su samo pčele sa p_cnn ≥ prag: **odziv nije poznat** (koliko je grinja među 11 102 "nema varoe" i
-  1582 "provjeri ručno" gdje CNN kaže ne).
+- Ocjene su na mutnim izrezima i nisu naslijepo (odluka i p_cnn su bili u imenu fajla).
+- Pregledane su samo pčele sa p_cnn ≥ prag: **odziv nije poznat**.
 - Ista pčela može biti u više kadrova; brojevi su po kadru, ne po pčeli.
 - Samo jutarnje slike (07–12 h), 3 košnice i 4 dana; Košnica 7 ima malo slika (392).
+
+## 18. Doučavanje CNN-a na našim pčelama (#117)
+
+Cilj: podići preciznost CNN-a na našoj kameri doučavanjem na pčelama iz košnice. Kod: `varoa.kosnica.podjela`
+(zajednička podjela sa #114), `varoa.doucavanje` (varijante `fc` – samo zadnji sloj, i `layer4` – zadnji blok +
+zadnji sloj; mješavina BeeAlarmed train + naše pčele ponovljene 5 puta; zamrznuti dio u eval načinu zbog
+BatchNorm-a; epoha i prag se biraju na našem val dijelu).
+
+**Podjela** (`results/kosnica_podjela_117.csv`): test = cijela Košnica 6 (28.07.), val = Košnica 1, 01.08.,
+09:20–09:49, train = ostalo. Pozitivni i teški negativni iz ručnog pregleda (sekcija 17), plus nasumični
+"nema varoe" (300 / 100 / 200, nisu ručno provjereni).
+
+| dio | grinje | teški negativni | nasumični negativni |
+|---|---|---|---|
+| train | 8 | 44 | 300 |
+| val | 1 | 11 | 100 |
+| test | 2 | 17 | 200 |
+
+**Ishod:** doučavanje je odustano. Probni treninzi sa prvom (pogrešnom) ocjenom grinja pokazali su da obje varijante
+najbolji rezultat na val dijelu imaju u prvoj epohi, a dalje prenaučavaju (`layer4`: gubitak 0,09 → 0,02, val F0.5
+0,95 → 0,85); BeeAlarmed val je ostao F0.5 = 1,0. Poslije ponovljene ocjene ostaje 8 grinja za učenje i 1 za
+validaciju – premalo i za učenje i za procjenu da li je doučavanje pomoglo. Polazni model ostaje.
+
+Kod za doučavanje ostaje u repou (testovi na umjetnim slikama) za slučaj da se skupi više označenih grinja sa
+naše kamere. 83 jasno ocijenjene pčele se koriste samo za procjenu (#114), ne za učenje.
