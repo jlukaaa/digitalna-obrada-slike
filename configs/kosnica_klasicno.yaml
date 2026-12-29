@@ -1,0 +1,54 @@
+# Nova klasična obrada za pčele iz košnice (#114, varoa.kosnica.klasicno). Radi na prevedenoj pčeli (#101).
+# Sve izabrano na TRAIN pčelama podjele #117 (6 grinja sa krugom + 44 teške negativne), notebook 114_nova_klasicna.
+
+# pronalaženje kandidata: mapa boje (Δa − Δb prema medijanu tijela), zamućena samo po tijelu
+nacin: mapa              # "spajanje" (komadići stare grane) probano i odbačeno: 5/6 grinja, 21/44 lažnih
+sigma: 3                 # px izlaza; probano 3, 5, 7
+prag_mape: 6             # probano 2–10; 6 = sve grinje nađene uz najmanje lažnih
+
+# pravila: najuže granice oko 6 train grinja (rezerva 0; šire granice su davale više lažnih, a ne više grinja)
+pravila:
+  min_precnik: 13.912    # px izlaza (tijelo ~210 px)
+  max_precnik: 29.032
+  min_boja: 11.0         # Δa − Δb: crvenije i manje žuto od tijela
+  max_kontrast: 2.353    # okolina − regija (L); grinja nije tamnija od okoline
+# pravilo položaja namjerno NIJE uključeno: grinja se može zakačiti bilo gdje na pčeli (6 grinja je premalo
+# da bi raspored po tijelu bio pravilo).
+
+# uloga u lancu za košnicu: provjera uzbuna CNN-a
+#   CNN da i nova grana da -> varoa;  CNN da i nova grana ne -> provjeri ručno;  CNN ne -> nema varoe
+
+# IZABRANA verzija za lanac u košnici (odluka poslije poređenja na provjerenim val pčelama, 30.12.2026):
+# najmanje lažnih "varoa" na val (4 od 109) i na svim pčelama (18), val grinja ostaje "varoa".
+izabrana_verzija: cnn_300_clahe_izd_okruglost
+
+# varijante za poređenje (varoa.kosnica.verzije). Pravila iz train (notebooki 114_predobrada i 114_oblik):
+# boja, veličina i kontrast najuže oko 6 train grinja na 300 px + CLAHE; "oblik" = dodatne granice iz istih grinja.
+varijante:
+  300_clahe:               # 114_predobrada: najmanje lažnih (19 naspram 23 od 102 train)
+    duzina_tijela: 300
+    predobrada: [clahe]
+    sigma: 4.286           # 3 px × 300/210
+    prag_mape: 6
+    pravila: {min_precnik: 22.14, max_precnik: 42.024, min_boja: 11.0, max_kontrast: 1.176}
+  300_clahe_izduzenost:    # 114_oblik: + odnos osa ≤ 1,71 (train lažne 11 → 5 teških, 8 → 4 obične)
+    duzina_tijela: 300
+    predobrada: [clahe]
+    sigma: 4.286
+    prag_mape: 6
+    pravila: {min_precnik: 22.14, max_precnik: 42.024, min_boja: 11.0, max_kontrast: 1.176}
+    oblik: {max_odnos_osa: 1.713}
+  300_clahe_izd_okruglost: # + okruglost ≥ 0,60
+    duzina_tijela: 300
+    predobrada: [clahe]
+    sigma: 4.286
+    prag_mape: 6
+    pravila: {min_precnik: 22.14, max_precnik: 42.024, min_boja: 11.0, max_kontrast: 1.176}
+    oblik: {max_odnos_osa: 1.713, min_okruglost: 0.602}
+  300_clahe_sjaj:          # + sjaj ≥ 33,7 (na val gubi jedinu grinju – za poređenje)
+    duzina_tijela: 300
+    predobrada: [clahe]
+    sigma: 4.286
+    prag_mape: 6
+    pravila: {min_precnik: 22.14, max_precnik: 42.024, min_boja: 11.0, max_kontrast: 1.176}
+    oblik: {min_sjaj: 33.694}

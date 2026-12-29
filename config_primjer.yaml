@@ -19,3 +19,4 @@ putanje:
 
   # ---- Opciono ----
   # kosnica: 'C:\Podaci\varoa\kosnica_uzorak'   # slike iz naše košnice + kosnica_uzorak.csv (#99)
+  # kosnica_sve: 'C:\Podaci\varoa\kosnica_sve'  # sve slike iz košnice, podfolderi po košnici i danu (#114)
