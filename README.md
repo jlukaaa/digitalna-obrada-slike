@@ -65,7 +65,8 @@ digitalna-obrada-slike/
 │   ├── podaci/                 ✅ priprema skupa, učitavanje, transformacije
 │   ├── klasicno/               ✅ normalizacija, maska tijela, maska kandidata po boji, oblik kandidata, skor mrlje
 │   ├── kosnica/                ✅ slike iz košnice: mjerenje razlika (#99), izdvajanje pčela (#100),
-│   │                              prevođenje u BeeAlarmed format (#101)
+│   │                              prevođenje u BeeAlarmed format (#101), nova klasična grana i
+│   │                              poređenje odluka (#114)
 │   ├── model/                  ✅ ResNet18 (transfer learning), snimanje i učitavanje, Grad-CAM
 │   ├── metrike.py              ✅ preciznost, odziv, F0.5 – iste za sve metode
 │   ├── trening.py              ✅ treniranje (najbolji model po val F0.5)
@@ -74,7 +75,8 @@ digitalna-obrada-slike/
 │   ├── interfejs.py            ✅ cijeli tok za jednu sliku: izdvajanje → prevođenje → analiza (#103)
 │   └── predikcija.py           ✅ predvidi (CNN); analiziraj_pcelu → odluka fuzije za jednu pčelu (#102)
 ├── app/                        ✅ interfejs (Gradio): python app/aplikacija.py
-├── configs/                    ✅ trening.yaml, klasicno.yaml, kosnica.yaml, prevodjenje.yaml, fuzija.yaml
+├── configs/                    ✅ trening.yaml, klasicno.yaml, kosnica.yaml, prevodjenje.yaml, fuzija.yaml,
+│                                  kosnica_klasicno.yaml
 ├── notebooks/                  ✅ eksperimenti (bez izlaza, vidi notebooks/README.md)
 ├── tests/                      ✅ testovi (na umjetnim slikama)
 ├── docs/                       ✅ dokumentacija i izvještaj
@@ -316,6 +318,25 @@ from varoa.predikcija import ucitaj_modele
 
 pcele = analiziraj_sliku(slika, ucitaj_modele(), nacin="kosnica")   # ili "fotografija", "beealarmed"
 ```
+
+### Klasična grana za slike iz košnice (#114)
+
+```bash
+python -m varoa.kosnica.oznacavanje provjera     # ručna provjera nasumičnih pčela iz podjele (#117), naslijepo
+python -m varoa.kosnica.oznacavanje grinje       # krug oko svake train grinje (za mjerenje osobina)
+python -m varoa.kosnica.verzije                  # poređenje odluka na provjerenim pčelama i na svim pčelama
+python -m varoa.kosnica.verzije --test           # test (Košnica 6) – SAMO JEDNOM, poslije izbora
+```
+
+Folder sa svim slikama iz košnice se upisuje u `config_lokalno.yaml` kao `putanje.kosnica_sve`; oznake i
+tabele sa imenima idu u `putanje.rezultati/114_kosnica/`. Nova grana (`varoa.kosnica.klasicno.procijeni`)
+radi na prevedenoj pčeli sa relativnom bojom prema tijelu; postavke i varijante su u
+`configs/kosnica_klasicno.yaml`.
+
+**Odluka na slikama iz košnice:** CNN ≥ prag → provjeri ručno, inače nema varoe
+(`varoa.kosnica.klasicno.odluka_kosnica`). Nova grana na drugoj košnici nije potvrdila nijednu grinju, pa ne
+odlučuje – služi samo kao pomoć pri pregledu. U aplikaciji (#103) način "košnica" do #104 još odlučuje
+starom fuzijom. Opis u `docs/metoda.md`, sekcija 19.
 
 ## Testovi i provjera koda
 
