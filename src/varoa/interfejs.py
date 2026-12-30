@@ -12,6 +12,7 @@ import numpy as np
 from varoa.fuzija import PRAG_SIGURNOG_CNN
 from varoa.kosnica.fotografija import izrez_iz_fotografije
 from varoa.kosnica.izdvajanje import Izrez, izdvoji_pcele
+from varoa.kosnica.klasicno import odluka_kosnica
 from varoa.kosnica.izdvajanje import ucitaj_postavke as postavke_izdvajanja
 from varoa.kosnica.prevodjenje import Prevod, balans_za, u_beealarmed
 from varoa.kosnica.prevodjenje import ucitaj_postavke as postavke_prevoda
@@ -36,7 +37,8 @@ def analiziraj_sliku(slika: np.ndarray, modeli: Modeli, nacin: str = "kosnica", 
                      post_izdvajanja: dict | None = None, post_prevoda: dict | None = None) -> list[Pcela]:
     """Slika (RGB uint8) → lista pčela.
 
-    nacin: "kosnica" – slika ulaza u košnicu, više pčela (izdvajanje #100);
+    nacin: "kosnica" – slika ulaza u košnicu, više pčela (izdvajanje #100); odluka po #114:
+                       CNN ≥ prag → provjeri ručno, inače nema varoe ("siguran CNN" se ne koristi);
            "fotografija" – jedna pčela na jednoličnoj pozadini, bilo koje veličine;
            "beealarmed" – već izrez 150 × 300 sa zelenom pozadinom (bez izdvajanja i prevođenja).
     """
@@ -62,5 +64,6 @@ def analiziraj_sliku(slika: np.ndarray, modeli: Modeli, nacin: str = "kosnica", 
             pcele.append(Pcela(iz, None, None))
             continue
         prevod = u_beealarmed(iz, pp, balans)
-        pcele.append(Pcela(iz, prevod, analiziraj_pcelu(prevod.slika, modeli)))
+        a = analiziraj_pcelu(prevod.slika, modeli)
+        pcele.append(Pcela(iz, prevod, replace(a, odluka=odluka_kosnica(a.p_cnn, modeli.meta["prag"]))))
     return pcele

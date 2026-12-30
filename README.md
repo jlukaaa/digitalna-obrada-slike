@@ -73,7 +73,8 @@ digitalna-obrada-slike/
 │   ├── evaluacija.py           ✅ izbor praga na val dijelu, metrike na val i test
 │   ├── fuzija.py               ✅ tri odgovora: varoa / nema varoe / provjeri ručno
 │   ├── interfejs.py            ✅ cijeli tok za jednu sliku: izdvajanje → prevođenje → analiza (#103)
-│   └── predikcija.py           ✅ predvidi (CNN); analiziraj_pcelu → odluka fuzije za jednu pčelu (#102)
+│   ├── predikcija.py           ✅ predvidi (CNN); analiziraj_pcelu → odluka fuzije za jednu pčelu (#102)
+│   └── prikaz.py               ✅ kandidati na slici pčele i objašnjenje odluke za interfejs (#104)
 ├── app/                        ✅ interfejs (Gradio): python app/aplikacija.py
 ├── configs/                    ✅ trening.yaml, klasicno.yaml, kosnica.yaml, prevodjenje.yaml, fuzija.yaml,
 │                                  kosnica_klasicno.yaml
@@ -301,14 +302,19 @@ napuštaju računar. Modeli se čitaju iz `putanje.modeli` (imena u `configs/fuz
 
 **Šta je na slici?** – tri načina:
 
-- **Slika košnice (više pčela):** izdvajanje (#100) → prevođenje (#101) → analiza. Okviri na slici (zeleno: nema
-  varoe, narandžasto: provjeri ručno, crveno: varoa, sivo: odbačena uz razlog), galerija prevedenih pčela, tabela.
+- **Slika košnice (više pčela):** izdvajanje (#100) → prevođenje (#101) → analiza; odluka po #114: CNN ≥ prag →
+  provjeri ručno, inače nema varoe (bez automatskog "varoa"). Okviri na slici (zeleno: nema varoe, narandžasto:
+  provjeri ručno, sivo: odbačena uz razlog), galerija prevedenih pčela, tabela sa objašnjenjem. Na pčelama za
+  ručnu provjeru ljubičasti krug = mjesto koje nova klasična grana smatra sličnim grinji (pomoć, nije odluka).
 - **Fotografija jedne pčele (bilo koja pozadina):** pčela je najveći objekat koji se po boji razlikuje od rubova
   slike; dužina i ugao se mjere iz njene maske, pa ide kroz isto prevođenje (#101).
 - **BeeAlarmed izrez (zelena pozadina, 150 × 300):** bez izdvajanja i prevođenja.
 
-**"Siguran CNN"** (p_cnn ≥ 0,95 → varoa i kad klasična grana kaže ne): podrazumijevano isključen, dok se ne
-provjeri na našim slikama (#105).
+Za fotografiju i BeeAlarmed izrez odluka je fuzija (#60), a galerija crta kandidate klasične grane bojom po
+skoru (žuto < 0,5, narandžasto, crveno ≥ 0,93) uz objašnjenje odluke (#104, `varoa.prikaz`, sekcija 20).
+
+**"Siguran CNN"** (p_cnn ≥ 0,95 → varoa i kad klasična grana kaže ne): podrazumijevano isključen (na našim
+slikama preciznost 0,14, #105); za sliku košnice se ne koristi.
 
 Isti tok bez interfejsa, npr. za mnogo slika:
 
@@ -335,8 +341,7 @@ radi na prevedenoj pčeli sa relativnom bojom prema tijelu; postavke i varijante
 
 **Odluka na slikama iz košnice:** CNN ≥ prag → provjeri ručno, inače nema varoe
 (`varoa.kosnica.klasicno.odluka_kosnica`). Nova grana na drugoj košnici nije potvrdila nijednu grinju, pa ne
-odlučuje – služi samo kao pomoć pri pregledu. U aplikaciji (#103) način "košnica" do #104 još odlučuje
-starom fuzijom. Opis u `docs/metoda.md`, sekcija 19.
+odlučuje – služi samo kao pomoć pri pregledu (krug u aplikaciji, #104). Opis u `docs/metoda.md`, sekcija 19.
 
 ## Testovi i provjera koda
 

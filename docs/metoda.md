@@ -1171,3 +1171,34 @@ ostaje kao **pomoć pri pregledu**: prikazuje mjesta koja liče na grinju (#104)
 - Grinje je ocjenjivala jedna osoba po pravilu pčelara; 2 od 8 train grinja iz pregleda #105 na izrezu nisu
   bile vidljive. Za razvoj je na jednom računaru bio samo dio slika (81 obična pčela umjesto ~300).
 - Sjaj se mjeri na prevedenoj slici (umanjenoj ~1,7×), pa mali odsjaji mogu nestati.
+
+## 20. Prikaz kandidata i objašnjenje odluke (#104)
+
+Cilj: korisnik interfejsa (#103) vidi zašto je odluka takva i gdje da pogleda. Kod: `varoa.prikaz`
+(`prikazi`, `prikazi_kosnicu`), ubačen u galeriju i tabelu `app/aplikacija.py`; provjera u
+`notebooks/104_prikaz_kandidata.ipynb`, brojevi za val u `results/prikaz_val.csv`. Montaže i tekstovi su lokalni.
+
+### BeeAlarmed izrez i fotografija jedne pčele
+
+Odluka fuzije (#60, #102). Na pčeli (uvećanoj 2×) se crtaju obrisi kandidat-mrlja klasične grane bojom po skoru:
+žuto < 0,5, narandžasto 0,5–0,93, crveno ≥ 0,93 (prag klasične grane); najjači kandidat je deblji i ima upisan
+skor. Uz sliku: objašnjenje odluke – za "provjeri ručno" koja grana kaže da, a koja ne ("CNN vidi varou
+(p = 0,91 ≥ 0,72), a klasična grana ne nalazi mrlju boje varoe (skor 0,41 < 0,93)") – i opis najjačeg kandidata
+(površina, okruglost, skor). Kad se na dvije decimale ne vidi razlika od praga, broj se piše sa više decimala.
+Ponovni poziv `koraci_skora` daje iste mrlje i skor kao analiza (#102), pa se #102 ne mijenja.
+
+### Slika košnice
+
+Po odluci iz #114 (sekcija 19) aplikacija u načinu "slika košnice" odlučuje **CNN ≥ prag → provjeri ručno,
+inače nema varoe** (`varoa.kosnica.klasicno.odluka_kosnica` u `interfejs.analiziraj_sliku`); automatskog
+"varoa" nema, a "siguran CNN" se tu ne koristi. Stara klasična grana se ne crta (na našoj kameri pogrešno čita
+boju). Na pčelama za **ručnu provjeru** crta se ljubičasti krug oko mjesta koja nova klasična grana (#114,
+varijanta iz `izabrana_verzija`: 300 px + CLAHE, izduženost i okruglost) smatra sličnim grinji, uz napomenu
+da je to **pomoć pri pregledu, ne odluka** i da ta mjesta na drugoj košnici (Košnica 6) nisu potvrdila nijednu
+grinju. Na pčelama "nema varoe" nova grana se ne računa. Sve pčele se prikazuju iste visine (600 px).
+
+### Ograničenja
+
+- Mjesta nove grane nisu provjerena kao lokalizacija grinje: na testu #114 nova grana nije označila nijednu od
+  2 grinje, pa krug pokazuje gdje vrijedi pogledati, ali odsustvo kruga ne znači da grinje nema.
+- CNN ne pokazuje mjesto (za "provjeri ručno" zbog CNN-a treba pogledati cijelu pčelu).

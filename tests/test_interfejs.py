@@ -84,3 +84,21 @@ def test_siguran_cnn_ne_mijenja_modele(pozivi):
     interfejs.analiziraj_sliku(IZREZ, MODELI, nacin="beealarmed", siguran_cnn=True)
     assert pozivi == [((300, 150, 3), 0.95)]
     assert MODELI.fuzija["prag_sigurnog_cnn"] is None       # učitani modeli ostaju isti za sljedeću sliku
+
+
+@pytest.fixture
+def cnn_da(monkeypatch):
+    """Lažna analiza: CNN i stara klasična grana kažu varoa."""
+    lazna = Analiza(0.9, 0.99, "varoa", 0.35, True, [])
+    monkeypatch.setattr(interfejs, "analiziraj_pcelu", lambda slika, modeli: lazna)
+
+
+def test_kosnica_odluka_po_114(cnn_da):
+    """Na slici košnice nema automatskog "varoa": CNN ≥ prag → provjeri ručno (#114)."""
+    pcele = interfejs.analiziraj_sliku(dodaj_pcelu(drvo(), (800, 600), 30), MODELI)
+    assert [pc.analiza.odluka for pc in pcele if pc.analiza] == ["provjeri ručno"]
+
+
+def test_fotografija_zadrzava_fuziju(cnn_da):
+    pcele = interfejs.analiziraj_sliku(fotografija(), MODELI, nacin="fotografija")
+    assert pcele[0].analiza.odluka == "varoa"
