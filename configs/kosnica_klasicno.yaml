@@ -15,12 +15,17 @@ pravila:
 # pravilo položaja namjerno NIJE uključeno: grinja se može zakačiti bilo gdje na pčeli (6 grinja je premalo
 # da bi raspored po tijelu bio pravilo).
 
-# uloga u lancu za košnicu: provjera uzbuna CNN-a
+# uloga u lancu za košnicu (provjerena u #114): provjera uzbuna CNN-a
 #   CNN da i nova grana da -> varoa;  CNN da i nova grana ne -> provjeri ručno;  CNN ne -> nema varoe
 
-# IZABRANA verzija za lanac u košnici (odluka poslije poređenja na provjerenim val pčelama, 30.12.2026):
-# najmanje lažnih "varoa" na val (4 od 109) i na svim pčelama (18), val grinja ostaje "varoa".
+# Verzija izabrana PRIJE testa (na provjerenim val pčelama, 30.12.2026): najmanje lažnih "varoa" na val
+# (4 od 109) i na svim pčelama (18), val grinja ostaje "varoa".
 izabrana_verzija: cnn_300_clahe_izd_okruglost
+# Test (Košnica 6, jednom): 0 od 2 grinje "varoa" (obje u provjeri ručno), 2 lažna "varoa", 17 provjera –
+# pravila naučena na Košnici 1 se ne prenose. Zato sistem na slikama iz košnice odlučuje bez nove grane:
+#   CNN >= prag -> provjeri ručno, inače nema varoe (88 provjera na 12 772 pčele, 0,7 %; u 332 provjerene
+#   nasumične pčele koje je CNN odbio nije bilo nijedne grinje). Nova grana ostaje pomoć pri pregledu (#104).
+odluka_sistema: cnn_provjera
 
 # varijante za poređenje (varoa.kosnica.verzije). Pravila iz train (notebooki 114_predobrada i 114_oblik):
 # boja, veličina i kontrast najuže oko 6 train grinja na 300 px + CLAHE; "oblik" = dodatne granice iz istih grinja.

@@ -14,6 +14,9 @@ Verzije (p_cnn i stari skor klasične grane su iz #105, nova grana se računa ov
    ``configs/kosnica_klasicno.yaml`` (300 px + CLAHE, pa uz to izduženost, okruglost, sjaj); varijanta bez
    pravila se preskače.
 
+6. ``cnn_provjera``: CNN ≥ prag → provjeri ručno, inače nema varoe – **odluka sistema poslije testa**
+   (``odluka_sistema`` u konfiguraciji; dodata poslije testa, ništa se na njoj ne podešava).
+
 Jedna komanda radi sve (označene train i val pčele, pa sve pčele iz #105); ``--bez-sve`` preskače drugi dio.
 
 Označene pčele: podjela #117 (``podjela_kosnica.csv``) sa provjerom nasumičnih (``oznake_kandidata.csv``,
@@ -43,7 +46,7 @@ import pandas as pd
 from varoa.fuzija import NEMA, PROVJERI, VAROA
 from varoa.kosnica.provjera import KOPIJE
 
-OSNOVNE = ("samo_cnn", "stara_fuzija", "cnn_nova", "cnn_nova_plus")
+OSNOVNE = ("samo_cnn", "stara_fuzija", "cnn_nova", "cnn_nova_plus", "cnn_provjera")
 
 
 def varijante() -> dict[str, str]:
@@ -61,19 +64,20 @@ FAJL_NOVE = "nova_grana_pcele.csv"          # lokalno: izrez → nova grana da/n
 def odluke(p_cnn: float, skor_stari: float, nova: bool, prag_cnn: float, prag_klasicno: float,
            ostale: dict[str, bool] | None = None) -> dict:
     """Odluka svake verzije za jednu pčelu; ``ostale`` = {ime varijante: nova grana da/ne} → "cnn_<ime>"."""
-    from varoa.kosnica.klasicno import odluka_kosnica
+    from varoa.kosnica.klasicno import odluka_cnn_nova, odluka_kosnica
 
     cnn = p_cnn >= prag_cnn
     stari = skor_stari >= prag_klasicno
-    v3 = odluka_kosnica(p_cnn, prag_cnn, nova)
+    v3 = odluka_cnn_nova(p_cnn, prag_cnn, nova)
     izlaz = {
         "samo_cnn": VAROA if cnn else NEMA,
         "stara_fuzija": VAROA if cnn and stari else (NEMA if not cnn and not stari else PROVJERI),
         "cnn_nova": v3,
         "cnn_nova_plus": PROVJERI if (not cnn and nova) else v3,
+        "cnn_provjera": odluka_kosnica(p_cnn, prag_cnn),
     }
     for ime, n in (ostale or {}).items():
-        izlaz[f"cnn_{ime}"] = odluka_kosnica(p_cnn, prag_cnn, n)
+        izlaz[f"cnn_{ime}"] = odluka_cnn_nova(p_cnn, prag_cnn, n)
     return izlaz
 
 

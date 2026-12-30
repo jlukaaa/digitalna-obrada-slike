@@ -78,12 +78,14 @@ def test_postavke_i_procijeni():
         nk.procijeni(slika, tijelo, {**p, "nacin": "spajanje"})
 
 
-def test_odluka_kosnica():
+def test_odluka_kosnica_i_stara_uloga():
     from varoa.fuzija import NEMA, PROVJERI, VAROA
-    assert nk.odluka_kosnica(0.9, 0.72, True) == VAROA
-    assert nk.odluka_kosnica(0.9, 0.72, False) == PROVJERI
-    assert nk.odluka_kosnica(0.5, 0.72, True) == NEMA
-    assert nk.odluka_kosnica(0.5, 0.72, False) == NEMA
+    assert nk.odluka_kosnica(0.9, 0.72) == PROVJERI
+    assert nk.odluka_kosnica(0.5, 0.72) == NEMA
+    assert nk.odluka_cnn_nova(0.9, 0.72, True) == VAROA
+    assert nk.odluka_cnn_nova(0.9, 0.72, False) == PROVJERI
+    assert nk.odluka_cnn_nova(0.5, 0.72, True) == NEMA
+    assert nk.ucitaj_postavke()["odluka_sistema"] == "cnn_provjera"
 
 
 @pytest.mark.parametrize("korak", nk.PREDOBRADE)

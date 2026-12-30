@@ -8,11 +8,14 @@ from varoa.kosnica import verzije as v
 
 def test_odluke_svih_verzija():
     o = v.odluke(0.9, 0.95, True, 0.72, 0.93)
-    assert o == {"samo_cnn": VAROA, "stara_fuzija": VAROA, "cnn_nova": VAROA, "cnn_nova_plus": VAROA}
+    assert o == {"samo_cnn": VAROA, "stara_fuzija": VAROA, "cnn_nova": VAROA, "cnn_nova_plus": VAROA,
+                 "cnn_provjera": PROVJERI}
     o = v.odluke(0.9, 0.1, False, 0.72, 0.93)
-    assert o == {"samo_cnn": VAROA, "stara_fuzija": PROVJERI, "cnn_nova": PROVJERI, "cnn_nova_plus": PROVJERI}
+    assert o == {"samo_cnn": VAROA, "stara_fuzija": PROVJERI, "cnn_nova": PROVJERI, "cnn_nova_plus": PROVJERI,
+                 "cnn_provjera": PROVJERI}
     o = v.odluke(0.1, 0.95, True, 0.72, 0.93)
-    assert o == {"samo_cnn": NEMA, "stara_fuzija": PROVJERI, "cnn_nova": NEMA, "cnn_nova_plus": PROVJERI}
+    assert o == {"samo_cnn": NEMA, "stara_fuzija": PROVJERI, "cnn_nova": NEMA, "cnn_nova_plus": PROVJERI,
+                 "cnn_provjera": NEMA}
     o = v.odluke(0.1, 0.1, False, 0.72, 0.93)
     assert set(o.values()) == {NEMA}
 

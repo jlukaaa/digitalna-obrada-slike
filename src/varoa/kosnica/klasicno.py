@@ -17,10 +17,13 @@ Dva načina pronalaženja kandidata (oba se porede u notebooku 114_nova_klasicna
 Skor: kandidat je grinja ako je unutar granica (``Pravila``) za prečnik, boju i kontrast svjetline;
 pčela ima varou ako bar jedan kandidat prođe. Granice se biraju na train pčelama (``granice_iz_grinja``).
 
-Izabrane postavke su u ``configs/kosnica_klasicno.yaml`` (``ucitaj_postavke``, ``procijeni``). Uloga u lancu
-za košnicu je **provjera uzbuna CNN-a** (``odluka_kosnica``): CNN da i nova grana da → varoa; CNN da i nova
-grana ne → provjeri ručno; CNN ne → nema varoe. Sama grana daje previše lažnih uzbuna na običnim pčelama
-(~20–35 %), pa ne odlučuje samostalno.
+Izabrane postavke su u ``configs/kosnica_klasicno.yaml`` (``ucitaj_postavke``, ``procijeni``).
+
+**Odluka za košnicu poslije testa (Košnica 6)**: nova grana NE odlučuje. Verzija izabrana na val
+(CNN + nova grana, 300 px + CLAHE + izduženost i okruglost) na testu nije potvrdila nijednu od 2 grinje i dala
+je 2 lažna "varoa" – pravila naučena na Košnici 1 se ne prenose. Sistem zato radi po ``odluka_kosnica``:
+CNN ≥ prag → provjeri ručno, inače nema varoe (bez automatskog "varoa"); nova grana ostaje samo kao pomoć
+pri pregledu (prikaz mjesta koja liče na grinju, #104). Stara uloga je ``odluka_cnn_nova`` (za poređenje).
 """
 
 from __future__ import annotations
@@ -233,13 +236,22 @@ def procijeni_izrez(izrez, postavke_varijante: dict, post_prevoda: dict | None =
     return procijeni(slika, tijelo, postavke_varijante)["varoa"]
 
 
-def odluka_kosnica(p_cnn: float, prag_cnn: float, nova_varoa: bool) -> str:
-    """Odluka za pčelu iz košnice: nova grana samo provjerava uzbune CNN-a."""
+def odluka_cnn_nova(p_cnn: float, prag_cnn: float, nova_varoa: bool) -> str:
+    """Uloga provjerena u #114 (za poređenje): CNN da i nova grana da → varoa; CNN da i nova ne → provjeri
+    ručno; CNN ne → nema varoe. Na testu (Košnica 6) nije potvrdila nijednu grinju – ne koristi se u sistemu."""
     from varoa.fuzija import NEMA, PROVJERI, VAROA
 
     if p_cnn < prag_cnn:
         return NEMA
     return VAROA if nova_varoa else PROVJERI
+
+
+def odluka_kosnica(p_cnn: float, prag_cnn: float) -> str:
+    """Odluka za pčelu iz košnice (#114, poslije testa): CNN ≥ prag → provjeri ručno, inače nema varoe.
+    Automatskog "varoa" nema – nijedna verzija nema dovoljnu preciznost na našoj kameri."""
+    from varoa.fuzija import NEMA, PROVJERI
+
+    return PROVJERI if p_cnn >= prag_cnn else NEMA
 
 
 # ---------- predobrada (eksperiment #114, notebook 114_predobrada) ----------
