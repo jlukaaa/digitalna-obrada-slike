@@ -1,0 +1,7 @@
+kosnica,dio,varoa_pregled,bez_varoe_pregled,varoa_provjera,bez_varoe_provjera,nesigurno_provjera,neprovjereno,varoa,bez_varoe
+"Kosnica 1, 01.08.",train,7,33,0,22,0,194,7,55
+"Kosnica 1, 01.08.",val,1,11,0,98,2,0,1,109
+"Kosnica 1, 31.08.",train,1,10,0,13,0,60,1,23
+"Kosnica 6, 28.07.",test,2,17,0,198,2,0,2,215
+"Kosnica 7, 07.08.",train,0,1,0,1,0,10,0,2
+ukupno,,11,72,0,332,4,264,11,404
