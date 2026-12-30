@@ -1,0 +1,17 @@
+pravilo,train_grinje,train_lazne,obicne_train_lazne,val_grinje,val_lazne,obicne_val_lazne
+bez,6/6,11/44,8/58,1/1,5/11,6/23
+odnos_osa <= 1.71,6/6,5/44,4/58,1/1,5/11,5/23
+solidnost >= 0.82,6/6,11/44,6/58,1/1,4/11,6/23
+okruglost >= 0.60,6/6,11/44,5/58,1/1,4/11,6/23
+ostrina_ruba <= 1.63,6/6,11/44,8/58,1/1,4/11,5/23
+sjaj >= 33.69,6/6,9/44,2/58,0/1,3/11,2/23
+odnos_osa <= 1.71 i solidnost >= 0.82,6/6,5/44,3/58,1/1,4/11,5/23
+odnos_osa <= 1.71 i okruglost >= 0.60,6/6,5/44,3/58,1/1,4/11,5/23
+odnos_osa <= 1.71 i ostrina_ruba <= 1.63,6/6,5/44,4/58,1/1,4/11,5/23
+odnos_osa <= 1.71 i sjaj >= 33.69,6/6,4/44,2/58,0/1,3/11,2/23
+solidnost >= 0.82 i okruglost >= 0.60,6/6,11/44,5/58,1/1,4/11,6/23
+solidnost >= 0.82 i ostrina_ruba <= 1.63,6/6,11/44,6/58,1/1,3/11,5/23
+solidnost >= 0.82 i sjaj >= 33.69,6/6,8/44,2/58,0/1,2/11,2/23
+okruglost >= 0.60 i ostrina_ruba <= 1.63,6/6,11/44,5/58,1/1,3/11,5/23
+okruglost >= 0.60 i sjaj >= 33.69,6/6,8/44,2/58,0/1,2/11,2/23
+ostrina_ruba <= 1.63 i sjaj >= 33.69,6/6,9/44,2/58,0/1,3/11,2/23

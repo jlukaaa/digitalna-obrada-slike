@@ -1,0 +1,9 @@
+verzija,pcela,varoa,provjeri ručno,nema varoe,udio_varoa,udio_provjeri
+samo_cnn,12772,88,0,12684,0.0069,0.0
+stara_fuzija,12772,13,1658,11101,0.001,0.1298
+cnn_nova,12772,31,57,12684,0.0024,0.0045
+cnn_nova_plus,12772,31,2516,10225,0.0024,0.197
+cnn_300_clahe,12772,25,63,12684,0.002,0.0049
+cnn_300_clahe_izduzenost,12772,19,69,12684,0.0015,0.0054
+cnn_300_clahe_izd_okruglost,12772,18,70,12684,0.0014,0.0055
+cnn_300_clahe_sjaj,12772,19,69,12684,0.0015,0.0054

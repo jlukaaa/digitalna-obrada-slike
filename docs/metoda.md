@@ -1059,3 +1059,115 @@ validaciju – premalo i za učenje i za procjenu da li je doučavanje pomoglo. 
 
 Kod za doučavanje ostaje u repou (testovi na umjetnim slikama) za slučaj da se skupi više označenih grinja sa
 naše kamere. 83 jasno ocijenjene pčele se koriste samo za procjenu (#114), ne za učenje.
+
+## 19. Klasična grana za slike iz košnice (#114)
+
+Cilj: klasična obrada koja na našoj kameri pronalazi grinju bez prilagođavanja slike BeeAlarmed bojama, jer
+prilagođavanje boje (sekcija 15) nije uspjelo. Kod: `varoa.kosnica.oznacavanje` (alat za označavanje),
+`varoa.kosnica.osobine` (mjerenje), `varoa.kosnica.klasicno` (nova grana), `varoa.kosnica.verzije` (poređenje
+odluka); postavke u `configs/kosnica_klasicno.yaml`; notebooki `114_osobine_grinje`, `114_nova_klasicna`,
+`114_predobrada`, `114_oblik`; brojevi u `results/kosnica_*_114*.csv`. Tabele sa imenima slika su lokalne.
+
+### Podaci i podjela
+
+Podjela pčela iz #117 (test = Košnica 6, val = Košnica 1 01.08. 09:20–09:50, train = ostalo). Uz pregled
+#105 (11 grinja, 72 pčele bez grinje – "teške", jer je na njima CNN rekao da) ručno je provjereno 336 nasumičnih
+pčela koje su modeli proglasili "bez varoe" (`oznacavanje provjera`, naslijepo, bez skorova): 200 test,
+100 val, 36 train; 4 nesigurne, **nijedna grinja**. Za mjerenje osobina oko svake train grinje nacrtan je krug
+(`oznacavanje grinje`): od 8 train grinja 6 je jasno vidljivo, 2 su izostavljene.
+
+### Šta vara staru granu (114_osobine_grinje)
+
+Na 6 train grinja i 44 teške negativne (749 kandidat-mrlja stare grane), osobine **u odnosu na tijelo iste
+pčele** (medijan CIELAB tijela), razdvajanje = |AUC − 0,5| · 2:
+
+| osobina | grinja (medijan) | lažne mrlje (medijan) | razdvajanje |
+|---|---|---|---|
+| `db` (žuto + / plavo −) | −7 | +4 | 0,80 |
+| prečnik (px, tijelo 210 px) | ~19 | ~6 | 0,79 |
+| `da` (crveno +) | +2 | 0 | 0,71 |
+| `kontrast_L` (okolina − mrlja) | −4,9 (svjetlija) | +3,5 (tamnija) | 0,62 |
+| položaj na tijelu | – | – | ~0 |
+
+Stara grana na 5 od 6 grinja ima kandidata, ali samo **komadić** grinje (medijan 6 px) sa skorom 0,008–0,57
+(prag 0,93), dok neka lažna mrlja na istoj pčeli dobije više. Mjereni istom segmentacijom, komadići se ne
+razlikuju od lažnih mrlja, a stari skor je isti (0,015 naspram 0,016). Grinja na našoj kameri je
+crvenkasto-smeđa mrlja veličine ~19 px, **manje žuta** od tijela – nije "izrazito crvena", a sitne crvene
+tačke su po pravilu pčelara lažne.
+
+### Nova grana (114_nova_klasicna)
+
+- **Mapa boje** `boja = (a − a_tijela) − (b − b_tijela)` (crvenije i manje žuto od tijela), zamućena samo po
+  tijelu (σ 3 px), kandidati gdje je mapa ≥ 6. Drugi način – spajanje komadića stare grane – nađe 5/6 grinja uz
+  21/44 lažnih, pa je odbačen.
+- **Pravila** (najuže granice oko 6 train grinja): prečnik 13,9–29,0 px, boja ≥ 11, kontrast ≤ 2,35. Pčela je
+  "da" ako bar jedan kandidat prođe. Šire granice (10 %, 25 %) daju samo više lažnih.
+- Pravilo položaja je smanjivalo lažne, ali je odbačeno: grinja se može zakačiti bilo gdje na pčeli.
+
+Na train: 6/6 grinja (stara grana 0/8), 11/44 lažnih (stara 13/44). Na običnim pčelama (81 sa slikom na
+računaru za razvoj): 12/58 (21 %) train i 8/23 (35 %) val – previše da bi grana odlučivala sama. Dijagnoza:
+lažne uzbune izgledaju kao grinje po boji, veličini i položaju; nisu na rubu maske ni na glavi.
+
+### Predobrada i oblik (114_predobrada, 114_oblik)
+
+- **Predobrada** prevedene pčele (rezolucija 210/300/500 px; CLAHE, bilateralni filter, flatfield, oštrina):
+  pomaže samo **CLAHE** (lokalni kontrast), najviše na 300 px – lažne na 102 train pčele 23 → 19, val 14 → 11.
+  Globalno pojačanje saturacije ili kontrasta nije mjereno: osobine su relativne prema tijelu, pa takvo
+  pojačanje pomnoži razliku i kod grinje i kod lažnih mrlja – redoslijed ostaje isti, a granice iz train grinja
+  se pomnože isto, pa su odluke iste (kao drugi prag mape). CLAHE pomaže jer je lokalan.
+- **Oblik** na 300 px + CLAHE (pravila: prečnik 22,1–42,0 px, boja ≥ 11, kontrast ≤ 1,18): najbolje razdvaja
+  **izduženost** (grinja 1,10–1,71, lažne mrlje medijan 1,86 – komadi pruga i rubova). Uz izduženost ≤ 1,71:
+  train teške 11 → 5/44, obične 8 → 4/58; na val skoro bez razlike. Sjaj razdvaja, ali gubi val grinju.
+
+### Poređenje odluka i test (`python -m varoa.kosnica.verzije`)
+
+Na provjerenim pčelama (p_cnn i stari skor iz #105, nova grana izračunata ponovo). Sve verzije sa CNN-om imaju
+isto "CNN ne → nema varoe", pa nova grana samo dijeli pčele koje CNN izdvoji na "varoa" i "provjeri ručno".
+
+| verzija | val: grinja varoa / provjeri | val: lažno varoa | val: ručnih provjera | sve pčele: varoa / provjeri |
+|---|---|---|---|---|
+| samo CNN | 1 / 0 | 11 | 0 | 88 / 0 |
+| stara fuzija | 0 / 1 | 0 | 12 | 13 / 1658 |
+| CNN + nova grana (210 px) | 1 / 0 | 6 | 5 | 31 / 57 |
+| CNN + nova, i "CNN ne, nova da" → provjeri | 1 / 0 | 6 | 23 | 31 / 2516 |
+| CNN + nova, 300 px + CLAHE | 1 / 0 | 5 | 6 | 25 / 63 |
+| … + izduženost | 1 / 0 | 5 | 6 | 19 / 69 |
+| **… + izduženost i okruglost** (izabrana na val) | 1 / 0 | **4** | 7 | **18** / 70 |
+| … + sjaj | 0 / 1 | 3 | 9 | 19 / 69 |
+
+Val ima 1 grinju i 109 pčela bez grinje (11 teških, 98 običnih); sve pčele = 12 772 bez kopija iz
+`FajloviSaZelenimZutim`. Sve grinje iz pregleda su među pčelama gdje je CNN rekao da, pa nijedna verzija sa
+CNN-om ne može propustiti nijednu od njih – odziv 1,0 je posljedica izbora. Smanjenje ručnih provjera u odnosu
+na staru fuziju (1658 → ~70) dolazi od pravila "CNN ne → nema varoe" (stara fuzija je ~1580 pčela slala na
+provjeru jer je klasična grana rekla da, a CNN ne), **ne od nove grane**. To pravilo ima podršku u podacima:
+među 332 provjerene nasumične pčele koje je CNN odbio nije bilo nijedne grinje (gornja granica ~1 %, 95 %).
+
+**Test (Košnica 6, jednom, poslije izbora; 2 grinje, 215 pčela bez grinje):**
+
+| verzija | grinja varoa / provjeri / propušteno | lažno varoa | ručnih provjera |
+|---|---|---|---|
+| samo CNN | 2 / 0 / 0 | 17 | 0 |
+| stara fuzija | 0 / 2 / 0 | 0 | 19 |
+| **izabrana** (300 px + CLAHE + izduženost i okruglost) | **0 / 2 / 0** | **2** | 17 |
+
+Na drugoj košnici nova grana nije potvrdila nijednu grinju i dala je 2 lažna "varoa" – rekla je "da" baš na
+dvije pčele bez grinje, a "ne" na obje grinje. Pravila naučena na grinjama iz Košnice 1 se ne prenose. Sa
+2 grinje to nije čvrst zaključak, ali ni val (1 grinja) ni test ne daju nijedan podatak da nova grana pomaže
+izvan Košnice 1. Pravila se poslije testa ne mijenjaju.
+
+### Odluka
+
+Na slikama iz košnice: **CNN ≥ prag → provjeri ručno, inače nema varoe** (`odluka_kosnica`,
+`odluka_sistema: cnn_provjera`) – 88 provjera na 12 772 pčele (0,7 %), bez automatskog "varoa", jer nijedna
+verzija nema dovoljnu preciznost na našoj kameri (najviše 0,5 train, 0,2 val, 0 test). Nova klasična grana
+ostaje kao **pomoć pri pregledu**: prikazuje mjesta koja liče na grinju (#104), uz napomenu da to nije odluka.
+
+### Ograničenja
+
+- Pravila su birana na 6 train grinja, sve iz Košnice 1; train brojevi su optimistični (na istim pčelama je
+  probano 15 varijanti predobrade i 15 pravila oblika).
+- Val ima 1, a test 2 grinje: razlike između verzija od 1–2 pčele nisu značajne.
+- Odziv nije poznat: grinje su nađene samo među pčelama koje je CNN izdvojio i u 332 nasumične pčele (0 grinja).
+- Grinje je ocjenjivala jedna osoba po pravilu pčelara; 2 od 8 train grinja iz pregleda #105 na izrezu nisu
+  bile vidljive. Za razvoj je na jednom računaru bio samo dio slika (81 obična pčela umjesto ~300).
+- Sjaj se mjeri na prevedenoj slici (umanjenoj ~1,7×), pa mali odsjaji mogu nestati.

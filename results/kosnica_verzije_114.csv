@@ -1,0 +1,17 @@
+dio,verzija,grinja,bez_grinje,grinja_varoa,grinja_provjeri,grinja_propusteno,lazno_varoa,lazno_provjeri,preciznost_varoa,odziv_varoa,odziv_nije_propusteno,za_rucnu_provjeru
+train,samo_cnn,8,80,8,0,0,44,0,0.154,1.0,1.0,0
+train,stara_fuzija,8,80,0,8,0,13,31,0.0,0.0,1.0,39
+train,cnn_nova,8,80,6,2,0,12,32,0.333,0.75,1.0,34
+train,cnn_nova_plus,8,80,6,2,0,12,40,0.333,0.75,1.0,42
+train,cnn_300_clahe,8,80,5,3,0,11,33,0.312,0.625,1.0,36
+train,cnn_300_clahe_izduzenost,8,80,5,3,0,5,39,0.5,0.625,1.0,42
+train,cnn_300_clahe_izd_okruglost,8,80,5,3,0,5,39,0.5,0.625,1.0,42
+train,cnn_300_clahe_sjaj,8,80,5,3,0,9,35,0.357,0.625,1.0,38
+val,samo_cnn,1,109,1,0,0,11,0,0.083,1.0,1.0,0
+val,stara_fuzija,1,109,0,1,0,0,11,,0.0,1.0,12
+val,cnn_nova,1,109,1,0,0,6,5,0.143,1.0,1.0,5
+val,cnn_nova_plus,1,109,1,0,0,6,23,0.143,1.0,1.0,23
+val,cnn_300_clahe,1,109,1,0,0,5,6,0.167,1.0,1.0,6
+val,cnn_300_clahe_izduzenost,1,109,1,0,0,5,6,0.167,1.0,1.0,6
+val,cnn_300_clahe_izd_okruglost,1,109,1,0,0,4,7,0.2,1.0,1.0,7
+val,cnn_300_clahe_sjaj,1,109,0,1,0,3,8,0.0,0.0,1.0,9
